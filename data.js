@@ -391,7 +391,13 @@ const ALBUMS = [
     url: "https://drive.google.com/drive/folders/19BQrXT7C7UHYq3ykb8ioDuy-gnGETcqI?usp=sharing",
     cover: ""
     },
- 
+ {
+    date: "2026-12-04",
+    title: "Dec 04, 2026 Open Play",
+    description: "Friday Open Play",
+    url: "https://drive.google.com/drive/folders/1n3nmMKJ54R6e0vczUHZrlnuaFYkflmpz?usp=sharing",
+    cover: ""
+    },
 ];
 
 
