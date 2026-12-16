@@ -23,9 +23,19 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(-
 .b.dark{background:var(--ink);color:#fff}
 .b.q{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line2)}
 .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #E1E0DE}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:12px 0;border-top:1px solid #E1E0DE;font-size:16px}
+.kv:first-child{border-top:0}
+.kv span{color:var(--muted)}
+.kv b{text-align:right;font-weight:800}
 .v{font-weight:800;font-size:16px;word-break:break-all}
 .ic{width:44px;height:44px;flex:none;border-radius:50%;border:1.5px solid var(--line2);background:#fff;color:var(--ink);display:grid;place-items:center;font:800 13px var(--sans);cursor:pointer;text-decoration:none}
 .ic.wa{background:var(--lime);border-color:var(--lime)}
+.opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1.5px solid var(--line2);background:#fff;border-radius:14px;padding:12px 14px;margin-top:10px;font:inherit;color:inherit;cursor:pointer}
+.opt.on{border-color:var(--lime);background:var(--next)}
+.opt .tick{width:28px;height:28px;border-radius:8px;border:2px solid var(--line2);display:grid;place-items:center;font-weight:800;flex:none}
+.opt.on .tick{background:var(--lime);border-color:var(--lime)}
+.opt b{display:block;font-size:16px}
+.opt small{display:block;color:var(--muted);font-size:14px}
 .av{border-radius:50%;flex:none;background:#E1E0DE center/cover;color:var(--muted);font-weight:800;display:inline-grid;place-items:center}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .pp{border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;font:800 14px var(--sans);color:var(--ink);cursor:pointer}
@@ -36,7 +46,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(-
 .key{border:0;background:#fff;border-radius:14px;padding:16px 0;font:800 24px var(--sans);color:var(--ink);cursor:pointer}
 .err{color:var(--red);font-weight:800;text-align:center;margin:8px 0 0}
 .nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 0 calc(8px + env(safe-area-inset-bottom));z-index:10}
-.nav button{border:0;background:none;font:800 12px var(--sans);color:var(--muted);padding:8px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav button{border:0;background:none;font:800 12px var(--sans);color:var(--muted);padding:8px 0;cursor:pointer}
 .nav button.on{color:var(--ink)}
 .nav button.on span{background:var(--lime);border-radius:999px;padding:0 10px}
 .alert{background:var(--ink);color:#fff;border-radius:16px;padding:14px 16px;margin-top:12px;display:flex;gap:10px;align-items:flex-start}
@@ -66,16 +76,19 @@ const SUPABASE_KEY='sb_publishable_ZPRnMslT6BWplkRvVaiRXA_PUh-bQlO';
 const GAME_SECONDS=600;
 const sb=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 const token=new URLSearchParams(location.search).get('s')||'';
-const DKEY='aspc-device';
+const DKEY='aspc-device',PKEY='aspc-pay-'+token;
+const MNAME={cash:'Cash',bank:'Bank transfer',ziina:'Ziina'};
 
 const LOGO=cls=>`<svg class="logo ${cls||''}" viewBox="0 0 400 168" role="img" aria-label="Aftershift Pickleclub"><g fill="#24211C"><polygon points="150,22 200,17 200,26"/><polygon points="118,43 198,38 198,48"/><polygon points="146,64 202,58 202,67"/></g><circle fill="#A9BC2A" cx="240" cy="40" r="34"/><g fill="#EEEDEC"><ellipse cx="232" cy="19" rx="6" ry="5"/><ellipse cx="258" cy="27" rx="5" ry="6" transform="rotate(20 258 27)"/><ellipse cx="218" cy="38" rx="5" ry="6" transform="rotate(-15 218 38)"/><circle cx="241" cy="45" r="6"/><ellipse cx="225" cy="60" rx="6" ry="5"/><ellipse cx="258" cy="57" rx="5" ry="6" transform="rotate(25 258 57)"/></g><text fill="#24211C" x="206" y="122" text-anchor="middle" font-size="31" letter-spacing="12" font-family="Manrope,sans-serif" font-weight="800">AFTERSHIFT</text><g stroke="#A9BC2A" stroke-width="3" stroke-linecap="round"><line x1="36" y1="153" x2="78" y2="153"/><line x1="334" y1="153" x2="376" y2="153"/></g><text fill="#8E9C22" x="210" y="160" text-anchor="middle" font-size="19" letter-spacing="10" font-family="Manrope,sans-serif" font-weight="800">PICKLECLUB</text></svg>`;
 
-let S=null,me=null,view='loading',tab='home',pick=null,pin='',pinFirst='',msg='';
+let S=null,me=null,view='loading',tab='home',pick=null,pin='',pinFirst='',msg='',payErr=false,payInfo=null;
 let PL={},courts=[],sp={},matches=[],orgs=new Set(),lastKey=null,alertMsg=null,chan=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const getDev=()=>{try{return localStorage.getItem(DKEY)}catch(e){return null}};
-const setDev=v=>{try{v?localStorage.setItem(DKEY,v):localStorage.removeItem(DKEY)}catch(e){}};
+const store=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
+const read=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const getDev=()=>read(DKEY),setDev=v=>store(DKEY,v);
+let paySel=read(PKEY);
 const ms=t=>t?new Date(t).getTime():0;
 const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
 const nm=id=>esc((PL[id]||{name:id}).name);
@@ -92,11 +105,17 @@ async function start(){
   S=r.data;if(!S.ok){view='expired';return render();}
   S.players.forEach(p=>PL[p.id]=p);
   const dev=getDev();
-  if(dev){const m=await sb.rpc('portal_me',{p_device:dev});if(m.data&&m.data.ok)me={...m.data,photo:m.data.photo};else setDev(null);}
+  if(dev){const m=await sb.rpc('portal_me',{p_device:dev});if(m.data&&m.data.ok)me=m.data;else setDev(null);}
   view='ticket';render();
 }
 async function refreshSession(){const r=await sb.rpc('portal_session',{p_token:token});
   if(r.data&&r.data.ok){S=r.data;S.players.forEach(p=>PL[p.id]=p);return true;}view='expired';return false;}
+
+/* ---------- payment (player says how they paid; organisers confirm) ---------- */
+async function declarePay(){const dev=getDev();if(!paySel||!dev)return;
+  try{await sb.rpc('portal_declare_payment',{p_token:token,p_device:dev,p_method:paySel});}catch(e){}}
+async function loadPay(){const dev=getDev();if(!dev)return;
+  try{const r=await sb.rpc('portal_payment_status',{p_token:token,p_device:dev});if(r.data&&r.data.ok)payInfo=r.data;}catch(e){}}
 
 /* ---------- live data (read only) ---------- */
 async function loadLive(){
@@ -128,13 +147,14 @@ function subscribe(){
     .subscribe();
 }
 async function enterDash(){view='dash';render();
+  await declarePay();await loadPay();
   try{await loadLive();}catch(e){toast('Reconnecting…');}
   subscribe();lastKey=stateKey(myState());update();}
 setInterval(async()=>{if(view!=='dash'||document.hidden)return;
   try{const s=await sb.from('sessions').select('status').eq('id',S.session.id).single();
     if(s.data&&s.data.status==='ended'){view='ended';await loadLive().catch(()=>{});return render();}
-    await loadLive();update();}catch(e){}},180000);
-document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&view==='dash'){try{await loadLive();update();}catch(e){}}});
+    await loadPay();await loadLive();update();}catch(e){}},180000);
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&view==='dash'){try{await loadPay();await loadLive();update();}catch(e){}}});
 
 /* ---------- court logic (same as the TV) ---------- */
 const social=()=>S.session.type==='social';
@@ -192,18 +212,24 @@ function ticket(){
   const P=S.payment||{},s=S.session,org=P.organisers||[];
   const bank=[['Bank',P.bank_name],['Account name',P.account_name],['Account number',P.account_no],['IBAN',P.iban]].filter(x=>x[1]);
   const kv=[['Venue',P.venue],['Division',P.division_note],['Court rate',P.court_rate],['Paddle rental',P.paddle_rate]].filter(x=>x[1]);
+  const opts=[...(P.ziina_url?[['ziina','Paid through Ziina','Using the Ziina link above']]:[]),
+    ['bank','Paid by bank transfer','Send your receipt to an organiser'],['cash','Paying cash','Hand it to an organiser at check-in']];
   return `${LOGO()}
   <div class="card" style="padding:0;overflow:hidden"><div style="background:var(--ink);color:#fff;padding:16px"><div class="lb" style="color:#C2D437">Your session ticket</div>
     <div class="ser" style="font-size:28px;line-height:1.15;margin-top:4px">${esc(s.label||'Aftershift session')}</div>
-    <div style="color:#E1E0DE;font-size:15px">${fmtDate(s.date)}${P.session_time?' · '+esc(P.session_time):''}</div></div>
-    ${kv.length?`<div style="border-top:2px dashed var(--line);display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px">${kv.map(([k,v])=>`<div><div class="k">${k}</div><div style="font-weight:800;font-size:15px">${esc(v)}</div></div>`).join('')}</div>`:''}</div>
-  ${P.ziina_url||bank.length?`<div class="card"><div class="lb">Pay for tonight</div>
-    ${P.ziina_url?`<a class="b dark" style="margin-top:12px" href="${esc(P.ziina_url)}" target="_blank" rel="noopener">Pay${P.court_rate?' '+esc(P.court_rate):''} with Ziina</a>`:''}
-    ${bank.length?`<div class="lb" style="margin:16px 0 4px">Or bank transfer</div>${bank.map(([k,v])=>`<div class="row"><div style="flex:1;min-width:0"><div class="k">${k}</div><div class="v">${esc(v)}</div></div><button class="ic" data-act="copy" data-v="${esc(v)}" aria-label="Copy ${k}">Copy</button></div>`).join('')}`:''}
-    <div style="font-size:14px;color:var(--muted);margin-top:8px">After paying, send your receipt to an organiser below.</div></div>`:''}
+    <div style="color:#E1E0DE;font-size:16px">${fmtDate(s.date)}${P.session_time?' · '+esc(P.session_time):''}</div></div>
+    ${kv.length?`<div style="border-top:2px dashed var(--line);padding:4px 16px 6px">${kv.map(([k,v])=>`<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>`:''}</div>
+  <div class="card"><div class="lb">Pay for tonight</div>
+    ${P.ziina_url?`<a class="b dark" style="margin-top:12px" href="${esc(P.ziina_url)}" target="_blank" rel="noopener">Pay through Ziina</a>`:''}
+    ${bank.length?`<div class="lb" style="margin:16px 0 4px">Bank transfer</div>${bank.map(([k,v])=>`<div class="row"><div style="flex:1;min-width:0"><div class="k">${k}</div><div class="v">${esc(v)}</div></div><button class="ic" data-act="copy" data-v="${esc(v)}" aria-label="Copy ${k}">Copy</button></div>`).join('')}`:''}
+    <div class="lb" style="margin:16px 0 0">Cash</div><div style="font-size:15px;margin-top:4px">Hand it to an organiser when you check in.</div></div>
   ${org.length?`<div class="card"><div class="lb">Organisers</div>${org.map(o=>{const d=String(o.phone||'').replace(/[^0-9]/g,'');
     return `<div class="row">${av({name:o.name},40)}<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:16px">${esc(o.name)}</div><div style="font-size:14px;color:var(--muted)">${esc(o.phone)}</div></div>
       ${o.phone?`<button class="ic" data-act="copy" data-v="${esc(o.phone)}" aria-label="Copy number">Copy</button>`:''}${d?`<a class="ic wa" href="https://wa.me/${d}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(o.name)}">WA</a>`:''}</div>`;}).join('')}</div>`:''}
+  <div class="card" id="paybox" style="${payErr?'border:2px solid var(--red)':''}"><div class="lb">How did you pay?</div>
+    ${opts.map(([k,l,sub])=>`<button class="opt ${paySel===k?'on':''}" data-act="paysel" data-v="${k}"><span class="tick">${paySel===k?'✓':''}</span><span><b>${l}</b><small>${sub}</small></span></button>`).join('')}
+    ${payErr?'<p class="err" style="text-align:left">Choose how you paid first.</p>':''}
+    <div style="font-size:14px;color:var(--muted);margin-top:10px">An organiser confirms your payment once it arrives.</div></div>
   <div style="margin-top:16px"><button class="b" data-act="join">Already paid? Join the session now</button></div>
   ${me?`<p style="text-align:center;font-size:14px;margin:10px 0 0">Signed in as <b>${esc(me.name)}</b> · <button class="link" data-act="notme">Not ${esc(me.name)}?</button></p>`:''}`;
 }
@@ -225,12 +251,18 @@ function checkinV(){return `<div style="text-align:center;margin-top:10vh">${av(
   <div style="display:grid;gap:10px;margin-top:16px"><button class="b" data-act="retry">I've checked in, try again</button><button class="b q" data-act="pickagain">Go back</button></div></div>`;}
 function msgV(title,body){return `${LOGO()}<div style="text-align:center;margin-top:14vh"><div class="ser" style="font-size:32px">${title}</div><p style="font-size:17px">${body}</p></div>`;}
 
+function payCard(){
+  if(!payInfo)return '';
+  if(payInfo.paid)return `<div class="card" style="display:flex;gap:10px;align-items:center"><b style="font-size:22px;color:#4F5E0A">✓</b><div><b>Payment confirmed</b><div style="font-size:14px;color:var(--muted)">${esc(MNAME[payInfo.method]||payInfo.method||'')}</div></div></div>`;
+  if(payInfo.declared)return `<div class="card" style="background:#F1EADB;border-color:#E3D3B4"><b>Waiting for confirmation</b><div style="font-size:15px">You said: ${esc(MNAME[payInfo.declared]||payInfo.declared)}. An organiser will confirm soon.</div></div>`;
+  return `<div class="card" style="background:#F1EADB;border-color:#E3D3B4"><b>Payment not recorded yet</b><div style="font-size:15px">Talk to an organiser if you've already paid.</div></div>`;
+}
 function hero(){
   const s=myState();
   if(s.k==='court'){const t=teamsOf(s.c),r=remaining(s.c);
     return `<div class="card" style="background:var(--lime);border-color:var(--lime)"><div class="lb" style="color:var(--ink)">Playing now</div>
       <div class="ser" style="font-size:46px;line-height:1">Court ${courtNo(s.c)}</div>
-      <div style="font-weight:800;font-size:24px;margin:2px 0 10px" data-timer="${s.c.id}">${s.c.started_at?(r?fmt(r)+' left':"Time's up"):'Starting'}</div>
+      <div style="font-weight:800;font-size:24px;margin:2px 0 10px" data-timer="${s.c.id}" data-left="1">${s.c.started_at?(r?fmt(r)+' left':"Time's up"):'Starting'}</div>
       <div style="font-size:16px"><b>With</b> ${t.partner?nm(t.partner):'—'}<br><b>Against</b> ${t.opp.map(nm).join(' + ')||'—'}</div></div>`;}
   if(s.k==='next'){const t=teamsOf(s.c);
     return `<div class="card" style="background:var(--next);border:2px solid var(--lime)"><div class="lb">You're next</div>
@@ -247,7 +279,7 @@ function homeV(){const r=myRecord(),gp=r.w+r.l;
   return `<div style="display:flex;align-items:center;gap:12px">${av(PL[me.id]||me,50)}<div style="flex:1"><div class="ser" style="font-size:26px;line-height:1.1">${esc(me.name)}</div>
     <div style="font-size:14px;color:var(--muted)">${esc(S.session.label||'')} · ${fmtDate(S.session.date)}</div></div></div>
   ${alertMsg?`<div class="alert"><div style="flex:1"><b>${alertMsg[0]}</b>${alertMsg[1]}</div><button class="link" style="color:#fff" data-act="dismiss">OK</button></div>`:''}
-  ${hero()}
+  ${hero()}${payCard()}
   <div class="grid3" style="margin-top:14px">${[['Won',r.w],['Lost',r.l],['Win %',gp?Math.round(r.w/gp*100)+'%':'–']].map(([a,b])=>`<div class="card" style="margin:0;text-align:center;padding:12px 6px"><div class="lb" style="font-size:11px">${a}</div><div style="font-weight:800;font-size:26px">${b}</div></div>`).join('')}</div>`;}
 function courtsV(){
   const lc=liveCourts(),g=grp(me.id),preps=courts.filter(c=>c.standby&&c.division===g&&filled(c)),q=queue(g);
@@ -292,15 +324,16 @@ function render(){
   $('#app').innerHTML=h;
 }
 setInterval(()=>{if(view!=='dash')return;document.querySelectorAll('[data-timer]').forEach(el=>{const c=courts.find(x=>String(x.id)===el.dataset.timer);if(!c||!c.started_at||filled(c)<4)return;
-  const r=remaining(c);el.textContent=el.closest('.card').style.background?(r?fmt(r)+' left':"Time's up"):(r?fmt(r):"Time's up");});},1000);
+  const r=remaining(c);el.textContent=el.dataset.left?(r?fmt(r)+' left':"Time's up"):(r?fmt(r):"Time's up");});},1000);
 
 /* ---------- PIN ---------- */
+async function signedIn(p,device){setDev(device);me={id:p.id,name:p.name,photo:p.photo,division:p.division};msg='';await enterDash();}
 async function onPin(){
   if(view==='login'){
     const r=await sb.rpc('portal_login',{p_token:token,p_player:pick.id,p_pin:pin});pin='';
     if(r.error){msg='Could not check your PIN. Try again.';return render();}
     const d=r.data;
-    if(d.ok){setDev(d.device);me={id:pick.id,name:pick.name,photo:pick.photo,division:pick.division};msg='';return enterDash();}
+    if(d.ok)return signedIn(pick,d.device);
     if(d.reason==='expired'){view='expired';return render();}
     if(d.reason==='not_arrived'){view='checkin';msg='';return render();}
     if(d.reason==='no_pin'){view='create';pinFirst='';msg='';return render();}
@@ -312,7 +345,7 @@ async function onPin(){
     const r=await sb.rpc('portal_create_pin',{p_token:token,p_player:pick.id,p_pin:pin});pin='';pinFirst='';
     if(r.error){msg='Could not save your PIN. Try again.';return render();}
     const d=r.data;
-    if(d.ok){setDev(d.device);me={id:pick.id,name:pick.name,photo:pick.photo,division:pick.division};msg='';toast('PIN saved');return enterDash();}
+    if(d.ok){toast('PIN saved');return signedIn(pick,d.device);}
     if(d.reason==='pin_exists'){view='login';msg='This name already has a PIN. Enter it below.';return render();}
     if(d.reason==='not_arrived'){view='checkin';msg='';return render();}
     if(d.reason==='expired'){view='expired';return render();}
@@ -331,7 +364,9 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
   try{switch(d.act){
     case 'copy':{const v=d.v;try{await navigator.clipboard.writeText(v);}catch(_){const t=document.createElement('textarea');t.value=v;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();}
       el.textContent='✓';setTimeout(()=>el.textContent='Copy',1400);break;}
+    case 'paysel': paySel=d.v;store(PKEY,paySel);payErr=false;render();break;
     case 'join':
+      if(!paySel){payErr=true;render();const b=$('#paybox');if(b)b.scrollIntoView({behavior:'smooth',block:'center'});break;}
       if(me){if(S.players.some(p=>p.id===me.id)){await enterDash();}else{view='notlisted';render();}}
       else{view='pick';render();scrollTo(0,0);}break;
     case 'back': view='ticket';render();break;
@@ -340,7 +375,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
     case 'yes': await afterConfirm();break;
     case 'retry': await afterConfirm();break;
     case 'key': if(d.v==='⌫')pin=pin.slice(0,-1);else if(pin.length<4)pin+=d.v;render();if(pin.length===4)await onPin();break;
-    case 'notme': {const dev=getDev();if(dev)await sb.rpc('portal_logout',{p_device:dev});setDev(null);me=null;if(chan){sb.removeChannel(chan);chan=null;}
+    case 'notme': {const dev=getDev();if(dev)await sb.rpc('portal_logout',{p_device:dev});setDev(null);me=null;payInfo=null;if(chan){sb.removeChannel(chan);chan=null;}
       alertMsg=null;tab='home';view='pick';render();break;}
     case 'tab': tab=d.v;render();scrollTo(0,0);break;
     case 'dismiss': alertMsg=null;render();break;
