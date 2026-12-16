@@ -23,7 +23,6 @@ h1{font-size:30px}h2{font-size:24px;margin-bottom:.3rem}
 .b{border:0;background:var(--lime);color:var(--ink);font:800 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:12px 18px;cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;gap:.4rem}
 .b.q{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line2)}
 .b.r{background:#fff;color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
-.b:disabled{opacity:.4;cursor:not-allowed}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:1rem 0}
 .tabs button{border:0;background:#E1E0DE;color:var(--muted);font:800 14px var(--sans);border-radius:999px;padding:10px 16px;cursor:pointer}
 .tabs button.on{background:var(--lime);color:var(--ink)}
@@ -36,17 +35,22 @@ select:focus,input:focus{outline:0;border-color:var(--lime)}
 #qrbox{padding:10px;background:#fff;border:1px solid var(--line);border-radius:12px;line-height:0}
 .st{font-weight:800;font-size:18px}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #E1E0DE}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #E1E0DE;flex-wrap:wrap}
 .av{width:42px;height:42px;border-radius:50%;flex:none;background:#E1E0DE center/cover;color:var(--muted);font:800 14px var(--sans);display:grid;place-items:center}
-.pill{border:0;border-radius:999px;padding:10px 14px;font:800 13px var(--sans);cursor:pointer;min-height:44px}
-.pill.y{background:var(--lime);color:var(--ink)}
-.pill.n{background:#F1EADB;color:#6B4F1D}
+.pm{display:flex;gap:4px;flex-wrap:wrap}
+.pm button{border:1.5px solid #C4C1BA;background:#fff;border-radius:999px;padding:9px 13px;font:800 13px var(--sans);color:var(--muted);cursor:pointer;min-height:42px}
+.pm button.on{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+.pm button.on.none{background:#F1EADB;border-color:#E3D3B4;color:#6B4F1D}
+.pm button.said{border-color:#C98A00;color:#8A5A00}
+.said-tag{display:inline-block;background:#FFF1D1;color:#8A5A00;border-radius:999px;padding:2px 10px;font-weight:800;font-size:13px;margin-top:2px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:14px}
+.sum div{background:#F7F6F4;border-radius:12px;padding:10px 12px}
+.sum b{display:block;font-size:24px}
 .big{position:fixed;inset:0;background:#fff;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center}
 .big #bigqr{line-height:0}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:800;padding:12px 18px;border-radius:12px;opacity:0;transition:.25s;z-index:60;max-width:90vw;text-align:center}
 .toast.show{opacity:1}.toast.err{background:var(--red)}
 .login{max-width:420px;margin:8vh auto}
-[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -64,8 +68,10 @@ const LOGO=`<svg class="logo" viewBox="0 0 400 168" role="img" aria-label="After
 const FIELDS=[['venue','Venue'],['session_time','Session time'],['division_note','Division (e.g. Regular + Ascend)'],
   ['court_rate','Court rate'],['paddle_rate','Paddle rental'],['ziina_url','Ziina payment link'],
   ['bank_name','Bank'],['account_name','Account name'],['account_no','Account number'],['iban','IBAN']];
+const METHODS=[['none','Not paid'],['cash','Cash'],['ziina','Ziina'],['bank','Bank']];
+const MNAME={cash:'Cash',ziina:'Ziina',bank:'Bank transfer'};
 
-let user=null,sessions=[],cur=null,portal=null,settings={},roster=[],paid={},tab='qr',orgDraft=null,big=false;
+let user=null,sessions=[],cur=null,portal=null,settings={},adminSet={},roster=[],pay={},tab='qr',orgDraft=null,big=false,editSheet=false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const need=r=>{if(r.error)throw r.error;return r.data;};
@@ -78,27 +84,40 @@ const link=()=>portal?`${location.origin}/play.html?s=${portal.qr_token}`:'';
 function qrState(){if(curS()&&curS().status==='ended')return 'ended';if(!portal)return 'none';
   if(!portal.qr_active)return 'off';if(new Date(portal.expires_at)<=new Date())return 'expired';return 'live';}
 function leftText(){const m=Math.max(0,Math.round((new Date(portal.expires_at)-Date.now())/60000));return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m';}
+const merged=()=>({...settings,...((portal&&portal.overrides)||{})});
 
 /* ---------- data ---------- */
 async function loadAll(){
   sessions=need(await sb.from('sessions').select('id,session_date,label,status,session_type').order('session_date',{ascending:false}).limit(40));
   if(!cur||!curS())cur=(sessions.find(s=>s.status==='live')||sessions.find(s=>s.status==='planned')||sessions[0]||{}).id||null;
   settings=need(await sb.from('portal_settings').select('*').eq('id',1).maybeSingle())||{};
+  adminSet=need(await sb.from('admin_settings').select('*').eq('id',1).maybeSingle())||{};
   await loadSession();
 }
 async function loadSession(){
   orgDraft=null;
-  if(!cur){portal=null;roster=[];paid={};return;}
-  const [p,r,pay]=await Promise.all([
+  if(!cur){portal=null;roster=[];pay={};return;}
+  const [p,r,py]=await Promise.all([
     sb.from('session_portal').select('*').eq('session_id',cur).maybeSingle(),
     sb.from('session_players').select('player_id,status').eq('session_id',cur),
-    sb.from('session_payments').select('player_id,paid').eq('session_id',cur)]);
+    sb.from('session_payments').select('*').eq('session_id',cur)]);
   portal=need(p);
   const rows=need(r).filter(x=>x.status!=='left'),ids=rows.map(x=>x.player_id);
   const pl=ids.length?need(await sb.from('players').select('id,name,photo_url,division').in('id',ids)):[];
   const byId=Object.fromEntries(pl.map(x=>[x.id,x]));
   roster=rows.map(x=>({...(byId[x.player_id]||{id:x.player_id,name:x.player_id}),status:x.status})).sort((a,b)=>a.name.localeCompare(b.name));
-  paid=Object.fromEntries(need(pay).map(x=>[x.player_id,x.paid]));
+  pay=Object.fromEntries(need(py).map(x=>[x.player_id,x]));
+}
+
+/* ---------- Google Sheet ---------- */
+function sheetRow(p,rec){const s=curS(),said=rec&&rec.declared_method?(MNAME[rec.declared_method]||rec.declared_method):'';
+  return {session_id:cur,session_date:s.session_date,session:s.label||'',player:p.name,player_id:p.id,
+    paid:!!(rec&&rec.paid),method:rec&&rec.paid?(MNAME[rec.method]||rec.method||''):(said?'Says: '+said:''),
+    amount:rec&&rec.paid?(rec.amount||''):'',by:(rec&&rec.paid&&rec.marked_by)||''};}
+async function sendSheet(rows){
+  if(!adminSet.sheet_url)return false;
+  try{await fetch(adminSet.sheet_url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({rows})});return true;}
+  catch(e){console.error(e);toast('Saved, but the Google Sheet could not be reached',true);return false;}
 }
 
 /* ---------- views ---------- */
@@ -135,14 +154,12 @@ function qrView(){
     ${big?`<div class="big">${LOGO}<h1>${esc(s.label||'Tonight')}</h1><div id="bigqr"></div><p style="font-size:20px;font-weight:800;margin:0">Scan to join tonight's session</p>
       <button class="b q" data-act="small">Close</button></div>`:''}`;
 }
-function merged(){return {...settings,...((portal&&portal.overrides)||{})};}
 function ticketView(){
   const m=merged(),ov=(portal&&portal.overrides)||{};
   if(!orgDraft)orgDraft=JSON.parse(JSON.stringify(m.organisers||[]));
-  const changed=Object.keys(ov);
   return `<div class="box"><h2>Ticket page</h2><p class="note">What players see after scanning. Leave a box empty to hide it.</p>
-    ${changed.length?`<div style="background:#EEF2D6;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:15px">This session has its own changes. <button class="b q" style="min-height:36px;padding:6px 12px;margin-left:6px" data-act="clearov">Use the saved details again</button></div>`:''}
-    <div class="g2">${FIELDS.map(([k,l])=>`<label class="f"><span>${l}</span><input data-f="${k}" value="${esc(m[k])}"></label>`).join('')}</div>
+    ${Object.keys(ov).length?`<div style="background:#EEF2D6;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:15px">This session has its own changes. <button class="b q" style="min-height:36px;padding:6px 12px;margin-left:6px" data-act="clearov">Use the saved details again</button></div>`:''}
+    <div class="g2">${FIELDS.map(([k,l])=>`<label class="f"><span>${l}</span><input data-f="${k}" value="${esc(m[k])}"${k==='ziina_url'?' placeholder="https://pay.ziina.com/…"':''}></label>`).join('')}</div>
     <div class="lb" style="margin:6px 0 8px">Organisers</div>
     ${orgDraft.map((o,i)=>`<div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><label class="f" style="flex:1 1 140px"><span>Name</span><input data-o="${i}" data-p="name" value="${esc(o.name)}"></label>
       <label class="f" style="flex:2 1 200px"><span>WhatsApp number</span><input data-o="${i}" data-p="phone" value="${esc(o.phone)}" inputmode="tel"></label>
@@ -151,27 +168,43 @@ function ticketView(){
     <div class="btns" style="margin-top:20px"><button class="b" data-act="saveall">Save for all sessions</button><button class="b q" data-act="saveone">Save for this session only</button></div></div>`;
 }
 function payView(){
-  const n=roster.filter(p=>paid[p.id]).length;
-  return `<div class="box"><h2>Payments</h2><p class="note">Tap a player when their payment arrives. ${n} of ${roster.length} paid.</p>
-    ${roster.length?roster.map(p=>`<div class="row"><span class="av" style="${p.photo_url?`background-image:url('${esc(p.photo_url)}')`:''}">${p.photo_url?'':esc(p.name.slice(0,2).toUpperCase())}</span>
-      <div class="grow"><div style="font-weight:800;font-size:17px">${esc(p.name)}</div><div style="font-size:14px;color:var(--muted)">${p.status==='expected'?'Registered, not arrived':'Arrived'}</div></div>
-      <button class="pill ${paid[p.id]?'y':'n'}" data-act="paid" data-id="${esc(p.id)}">${paid[p.id]?'✓ Paid':'Not paid'}</button></div>`).join('')
+  const cnt={none:0,cash:0,ziina:0,bank:0},waiting=roster.filter(p=>{const r=pay[p.id];return r&&!r.paid&&r.declared_method;}).length;
+  roster.forEach(p=>{const r=pay[p.id];cnt[r&&r.paid?(r.method||'cash'):'none']++;});
+  const sheet=adminSet.sheet_url&&!editSheet
+    ?`<div class="box"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div class="grow"><b style="color:var(--ok)">✓ Connected to Google Sheet</b><div class="note" style="margin:0">Every tap is copied to your sheet automatically.</div></div>
+       <button class="b q" data-act="sendall">Send all to sheet</button><button class="b q" data-act="editsheet">Change link</button></div></div>`
+    :`<div class="box"><h2>Google Sheet</h2><p class="note">Paste the Web app link from your Google Sheet (see the setup steps). Leave empty to turn it off.</p>
+       <label class="f"><span>Google Sheet web app link</span><input id="sheeturl" value="${esc(adminSet.sheet_url)}" placeholder="https://script.google.com/macros/s/…/exec"></label>
+       <div class="btns" style="margin-top:4px"><button class="b" data-act="savesheet">Save link</button>${adminSet.sheet_url?'<button class="b q" data-act="cancelsheet">Cancel</button>':''}</div></div>`;
+  return `${sheet}<div class="box"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><h2 class="grow">Payments</h2>
+      <button class="b q" data-act="refresh">↻ Refresh</button><button class="b q" data-act="csv">⬇ Download</button></div>
+    <p class="note">Players tick how they paid when they join. Tap the matching button once the money arrives.</p>
+    <div class="sum"><div>Cash<b>${cnt.cash}</b></div><div>Ziina<b>${cnt.ziina}</b></div><div>Bank<b>${cnt.bank}</b></div><div>Not paid<b>${cnt.none}</b></div><div style="background:#FFF1D1">Waiting to confirm<b>${waiting}</b></div></div>
+    ${roster.length?roster.map(p=>{const r=pay[p.id],m=r&&r.paid?(r.method||'cash'):'none',said=r&&!r.paid&&r.declared_method?r.declared_method:'';
+      return `<div class="row"><span class="av" style="${p.photo_url?`background-image:url('${esc(p.photo_url)}')`:''}">${p.photo_url?'':esc(p.name.slice(0,2).toUpperCase())}</span>
+      <div class="grow" style="min-width:160px"><div style="font-weight:800;font-size:17px">${esc(p.name)}</div>
+        <div style="font-size:14px;color:var(--muted)">${p.status==='expected'?'Registered, not arrived':'Arrived'}${r&&r.paid&&r.marked_by?' · confirmed by '+esc(r.marked_by.split('@')[0]):''}</div>
+        ${said?`<span class="said-tag">Says: ${esc(MNAME[said]||said)}</span>`:''}</div>
+      <div class="pm">${METHODS.map(([k,l])=>`<button class="${m===k?'on '+k:''}${said===k?' said':''}" data-act="method" data-id="${esc(p.id)}" data-v="${k}">${l}</button>`).join('')}</div></div>`;}).join('')
       :'<p class="note">Nobody added to this session yet. Add players in the admin panel.</p>'}</div>`;
 }
 
 /* ---------- actions ---------- */
 function readTicket(){const v={};document.querySelectorAll('[data-f]').forEach(i=>v[i.dataset.f]=i.value.trim()||null);
   v.organisers=orgDraft.filter(o=>(o.name||'').trim()).map(o=>({name:o.name.trim(),phone:(o.phone||'').trim()}));return v;}
+function readOrgs(){if(!orgDraft)return;document.querySelectorAll('[data-o]').forEach(i=>{const o=orgDraft[Number(i.dataset.o)];if(o)o[i.dataset.p]=i.value;});}
+const csvCell=v=>{v=String(v??'');return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
 async function act(d){
   switch(d.act){
     case 'out': await sb.auth.signOut();user=null;render();break;
-    case 'tab': tab=d.v;render();break;
+    case 'tab': tab=d.v;if(tab==='pay')await loadSession();render();break;
+    case 'refresh': await loadSession();render();toast('Up to date');break;
     case 'make': {const row={session_id:cur,qr_token:rnd(),qr_active:true,expires_at:new Date(Date.now()+QR_HOURS*3600e3).toISOString()};
       portal=need(await sb.from('session_portal').upsert(row,{onConflict:'session_id'}).select().single());render();toast('New QR ready — works for '+QR_HOURS+' hours');break;}
     case 'off': if(!confirm('Turn this QR off? Anyone scanning it will see "This QR has expired".'))break;
       portal=need(await sb.from('session_portal').update({qr_active:false}).eq('session_id',cur).select().single());render();toast('QR turned off');break;
     case 'on': portal=need(await sb.from('session_portal').update({qr_active:true}).eq('session_id',cur).select().single());render();toast('QR is back on');break;
-    case 'big': big=true;render();new QRCode($('#bigqr'),{text:link(),width:Math.min(innerWidth,innerHeight)*0.6,height:Math.min(innerWidth,innerHeight)*0.6,colorDark:'#24211C',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});break;
+    case 'big': {big=true;render();const sz=Math.min(innerWidth,innerHeight)*0.6;new QRCode($('#bigqr'),{text:link(),width:sz,height:sz,colorDark:'#24211C',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});break;}
     case 'small': big=false;render();break;
     case 'dl': {const tmp=document.createElement('div');new QRCode(tmp,{text:link(),width:1024,height:1024,colorDark:'#24211C',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
       const c=tmp.querySelector('canvas'),a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=`aftershift-qr-${curS().session_date}.png`;a.click();break;}
@@ -187,12 +220,24 @@ async function act(d){
       portal=need(await sb.from('session_portal').upsert(row,{onConflict:'session_id'}).select().single());
       orgDraft=null;render();toast('Saved for this session only');break;}
     case 'clearov': portal=need(await sb.from('session_portal').update({overrides:null}).eq('session_id',cur).select().single());orgDraft=null;render();toast('Back to the saved details');break;
-    case 'paid': {const v=!paid[d.id];
-      need(await sb.from('session_payments').upsert({session_id:cur,player_id:d.id,paid:v,updated_at:new Date().toISOString()},{onConflict:'session_id,player_id'}));
-      paid[d.id]=v;render();break;}
+    case 'method': {const paid=d.v!=='none';
+      const rec={session_id:cur,player_id:d.id,paid,method:paid?d.v:null,amount:paid?(merged().court_rate||null):null,marked_by:user.email,updated_at:new Date().toISOString()};
+      need(await sb.from('session_payments').upsert(rec,{onConflict:'session_id,player_id'}));
+      pay[d.id]={...(pay[d.id]||{}),...rec};render();
+      const p=roster.find(x=>x.id===d.id);if(p)sendSheet([sheetRow(p,pay[d.id])]);break;}
+    case 'editsheet': editSheet=true;render();break;
+    case 'cancelsheet': editSheet=false;render();break;
+    case 'savesheet': {const v=($('#sheeturl').value||'').trim()||null;
+      if(v&&!/^https:\/\/script\.google\.com\//.test(v)){toast('That link should start with https://script.google.com/',true);break;}
+      need(await sb.from('admin_settings').upsert({id:1,sheet_url:v,updated_at:new Date().toISOString()}));adminSet.sheet_url=v;editSheet=false;render();
+      toast(v?'Google Sheet connected':'Google Sheet turned off');break;}
+    case 'sendall': {await loadSession();if(await sendSheet(roster.map(p=>sheetRow(p,pay[p.id]))))toast(`Sent ${roster.length} rows to the sheet`);render();break;}
+    case 'csv': {const s=curS(),L=[['Session date','Session','Player','Status','Method','Amount','Confirmed by']];
+      roster.forEach(p=>{const r=sheetRow(p,pay[p.id]);L.push([s.session_date,s.label||'',p.name,r.paid?'Paid':'Not paid',r.method,r.amount,r.by]);});
+      const blob=new Blob(['\ufeff'+L.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv'}),a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);a.download=`aftershift-payments-${s.session_date}.csv`;a.click();break;}
   }
 }
-function readOrgs(){if(!orgDraft)return;document.querySelectorAll('[data-o]').forEach(i=>{const o=orgDraft[Number(i.dataset.o)];if(o)o[i.dataset.p]=i.value;});}
 let busy=false;
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-act]');if(!el||busy)return;busy=true;
   try{await act(el.dataset);}catch(err){console.error(err);toast('Not saved: '+(err.message||err),true);}finally{busy=false;}});
