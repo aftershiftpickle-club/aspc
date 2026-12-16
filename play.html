@@ -1,1 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#EEEDEC">
+<title>Aftershift Pickleclub</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EEEDEC;--card:#FFFFFF;--ink:#24211C;--muted:#4A4E22;--line:#D7D5D1;--line2:#A9A69E;--lime:#B5C42F;--next:#EEF2D6;--red:#B23E28;
+  --serif:"DM Serif Display",Georgia,serif;--sans:"Manrope",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(--sans);-webkit-text-size-adjust:100%}
+.wrap{max-width:460px;margin:0 auto;padding:18px 16px 110px}
+.logo{height:50px;width:auto;display:block;margin:0 auto}
+.logo.sm{height:30px;margin:0}
+.ser{font-family:var(--serif);font-weight:400}
+.lb{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.k{font-size:13px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+.b{border:0;background:var(--lime);color:var(--ink);font:800 14px var(--sans);letter-spacing:.05em;text-transform:uppercase;border-radius:999px;padding:15px 18px;cursor:pointer;width:100%;min-height:50px;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.b.dark{background:var(--ink);color:#fff}
+.b.q{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line2)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #E1E0DE}
+.v{font-weight:800;font-size:16px;word-break:break-all}
+.ic{width:44px;height:44px;flex:none;border-radius:50%;border:1.5px solid var(--line2);background:#fff;color:var(--ink);display:grid;place-items:center;font:800 13px var(--sans);cursor:pointer;text-decoration:none}
+.ic.wa{background:var(--lime);border-color:var(--lime)}
+.av{border-radius:50%;flex:none;background:#E1E0DE center/cover;color:var(--muted);font-weight:800;display:inline-grid;place-items:center}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pp{border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;font:800 14px var(--sans);color:var(--ink);cursor:pointer}
+.dots{display:flex;gap:16px;justify-content:center;margin:14px 0}
+.dots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink)}
+.dots i.on{background:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.key{border:0;background:#fff;border-radius:14px;padding:16px 0;font:800 24px var(--sans);color:var(--ink);cursor:pointer}
+.err{color:var(--red);font-weight:800;text-align:center;margin:8px 0 0}
+.nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 0 calc(8px + env(safe-area-inset-bottom));z-index:10}
+.nav button{border:0;background:none;font:800 12px var(--sans);color:var(--muted);padding:8px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav button.on{color:var(--ink)}
+.nav button.on span{background:var(--lime);border-radius:999px;padding:0 10px}
+.alert{background:var(--ink);color:#fff;border-radius:16px;padding:14px 16px;margin-top:12px;display:flex;gap:10px;align-items:flex-start}
+.alert b{display:block;font-size:17px}
+.court{border:1.5px solid var(--line);border-radius:12px;display:grid;grid-template-columns:1fr 1fr;margin-top:10px;font-size:15px;font-weight:800}
+.court div{padding:10px}
+.court div:first-child{border-right:1.5px dashed var(--line)}
+.court div:last-child{text-align:right}
+.me{background:var(--next);border-radius:6px;padding:0 4px}
+.wl{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:#fff;margin-top:6px;font-size:16px;font-weight:800}
+.wl.mine{background:var(--next);border-color:var(--lime)}
+.lr{display:grid;grid-template-columns:28px 1fr 52px 50px;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid #E1E0DE;font-size:15px}
+.lr.mine{background:var(--next)}
+.link{border:0;background:none;color:var(--muted);font:800 14px var(--sans);text-decoration:underline;cursor:pointer;padding:6px}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:30}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p style="text-align:center;margin-top:30vh">Loading…</p></div>
+<div id="navwrap"></div>
+<div class="toast" id="toast"></div>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const SUPABASE_URL='https://wczulosdzoewznxlawfj.supabase.co';
+const SUPABASE_KEY='sb_publishable_ZPRnMslT6BWplkRvVaiRXA_PUh-bQlO';
+const GAME_SECONDS=600;
+const sb=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+const token=new URLSearchParams(location.search).get('s')||'';
+const DKEY='aspc-device';
 
+const LOGO=cls=>`<svg class="logo ${cls||''}" viewBox="0 0 400 168" role="img" aria-label="Aftershift Pickleclub"><g fill="#24211C"><polygon points="150,22 200,17 200,26"/><polygon points="118,43 198,38 198,48"/><polygon points="146,64 202,58 202,67"/></g><circle fill="#A9BC2A" cx="240" cy="40" r="34"/><g fill="#EEEDEC"><ellipse cx="232" cy="19" rx="6" ry="5"/><ellipse cx="258" cy="27" rx="5" ry="6" transform="rotate(20 258 27)"/><ellipse cx="218" cy="38" rx="5" ry="6" transform="rotate(-15 218 38)"/><circle cx="241" cy="45" r="6"/><ellipse cx="225" cy="60" rx="6" ry="5"/><ellipse cx="258" cy="57" rx="5" ry="6" transform="rotate(25 258 57)"/></g><text fill="#24211C" x="206" y="122" text-anchor="middle" font-size="31" letter-spacing="12" font-family="Manrope,sans-serif" font-weight="800">AFTERSHIFT</text><g stroke="#A9BC2A" stroke-width="3" stroke-linecap="round"><line x1="36" y1="153" x2="78" y2="153"/><line x1="334" y1="153" x2="376" y2="153"/></g><text fill="#8E9C22" x="210" y="160" text-anchor="middle" font-size="19" letter-spacing="10" font-family="Manrope,sans-serif" font-weight="800">PICKLECLUB</text></svg>`;
+
+let S=null,me=null,view='loading',tab='home',pick=null,pin='',pinFirst='',msg='';
+let PL={},courts=[],sp={},matches=[],orgs=new Set(),lastKey=null,alertMsg=null,chan=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const getDev=()=>{try{return localStorage.getItem(DKEY)}catch(e){return null}};
+const setDev=v=>{try{v?localStorage.setItem(DKEY,v):localStorage.removeItem(DKEY)}catch(e){}};
+const ms=t=>t?new Date(t).getTime():0;
+const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+const nm=id=>esc((PL[id]||{name:id}).name);
+function toast(m){const t=$('#toast');t.textContent=m;t.className='toast show';clearTimeout(t._h);t._h=setTimeout(()=>t.className='toast',2000);}
+function av(p,s){p=p||{};const st=`width:${s}px;height:${s}px;font-size:${Math.round(s*.34)}px;`;
+  return p.photo?`<span class="av" style="${st}background-image:url('${esc(p.photo)}')"></span>`:`<span class="av" style="${st}">${esc((p.name||'?').slice(0,2).toUpperCase())}</span>`;}
+function fmtDate(iso){const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});}
+
+/* ---------- start ---------- */
+async function start(){
+  if(!token){view='expired';return render();}
+  const r=await sb.rpc('portal_session',{p_token:token});
+  if(r.error){view='error';msg=r.error.message;return render();}
+  S=r.data;if(!S.ok){view='expired';return render();}
+  S.players.forEach(p=>PL[p.id]=p);
+  const dev=getDev();
+  if(dev){const m=await sb.rpc('portal_me',{p_device:dev});if(m.data&&m.data.ok)me={...m.data,photo:m.data.photo};else setDev(null);}
+  view='ticket';render();
+}
+async function refreshSession(){const r=await sb.rpc('portal_session',{p_token:token});
+  if(r.data&&r.data.ok){S=r.data;S.players.forEach(p=>PL[p.id]=p);return true;}view='expired';return false;}
+
+/* ---------- live data (read only) ---------- */
+async function loadLive(){
+  const sid=S.session.id;
+  const [c,r,m]=await Promise.all([
+    sb.from('courts').select('id,label,division,active,standby,team_a,team_b,started_at,paused_at').eq('session_id',sid),
+    sb.from('session_players').select('player_id,status,queue_ticket,games_played').eq('session_id',sid),
+    sb.from('matches').select('id,division,game,team1,team2,score1,score2,created_at').eq('session_id',sid)]);
+  if(c.error||r.error||m.error)throw (c.error||r.error||m.error);
+  courts=c.data;sp=Object.fromEntries(r.data.map(x=>[x.player_id,x]));matches=m.data;
+  await ensureNames(Object.keys(sp));
+}
+async function ensureNames(ids){
+  const miss=ids.filter(id=>!PL[id]||PL[id].organiser===undefined);if(!miss.length)return;
+  const r=await sb.from('players').select('id,name,photo_url,division,organiser').in('id',miss);
+  (r.data||[]).forEach(p=>{PL[p.id]={...(PL[p.id]||{}),id:p.id,name:p.name,photo:p.photo_url,division:p.division,organiser:!!p.organiser};if(p.organiser)orgs.add(p.id);});
+}
+let mH;function soonMatches(){clearTimeout(mH);mH=setTimeout(async()=>{const r=await sb.from('matches').select('id,division,game,team1,team2,score1,score2,created_at').eq('session_id',S.session.id);if(!r.error){matches=r.data;update();}},4000);}
+function subscribe(){
+  const sid=S.session.id;if(chan)sb.removeChannel(chan);
+  chan=sb.channel('aspc-play-'+sid)
+    .on('postgres_changes',{event:'*',schema:'public',table:'courts',filter:'session_id=eq.'+sid},p=>{
+      if(p.eventType==='DELETE'){courts=courts.filter(c=>c.id!==(p.old||{}).id);}
+      else{const n=p.new,i=courts.findIndex(c=>c.id===n.id);if(i>=0)courts[i]=n;else courts.push(n);}update();})
+    .on('postgres_changes',{event:'*',schema:'public',table:'session_players',filter:'session_id=eq.'+sid},async p=>{
+      if(p.eventType==='DELETE'){const o=p.old||{};if(o.player_id)delete sp[o.player_id];}
+      else{const n=p.new,old=sp[n.player_id];sp[n.player_id]={...(old||{}),...n};
+        if(old&&old.games_played!==n.games_played)soonMatches();await ensureNames([n.player_id]);}update();})
+    .subscribe();
+}
+async function enterDash(){view='dash';render();
+  try{await loadLive();}catch(e){toast('Reconnecting…');}
+  subscribe();lastKey=stateKey(myState());update();}
+setInterval(async()=>{if(view!=='dash'||document.hidden)return;
+  try{const s=await sb.from('sessions').select('status').eq('id',S.session.id).single();
+    if(s.data&&s.data.status==='ended'){view='ended';await loadLive().catch(()=>{});return render();}
+    await loadLive();update();}catch(e){}},180000);
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&view==='dash'){try{await loadLive();update();}catch(e){}}});
+
+/* ---------- court logic (same as the TV) ---------- */
+const social=()=>S.session.type==='social';
+const grp=id=>social()?'social':((PL[id]||{}).division||'regular');
+const slots=c=>[(c.team_a||[])[0]||'',(c.team_a||[])[1]||'',(c.team_b||[])[0]||'',(c.team_b||[])[1]||''];
+const filled=c=>slots(c).filter(Boolean).length;
+const liveCourts=()=>courts.filter(c=>c.active!==false&&!c.standby).sort((a,b)=>a.id-b.id);
+const courtNo=c=>liveCourts().findIndex(x=>x.id===c.id)+1;
+function remaining(c){if(!c.started_at)return GAME_SECONDS;const end=c.paused_at?ms(c.paused_at):Date.now();return Math.max(0,GAME_SECONDS-Math.floor((end-ms(c.started_at))/1000));}
+function lined(){const m={};courts.filter(c=>c.standby).forEach(c=>slots(c).forEach(id=>{if(id&&sp[id]&&sp[id].status==='queued')m[id]=c;}));return m;}
+function queue(g){const onC=new Set(liveCourts().flatMap(slots).filter(Boolean)),L=lined();
+  return Object.values(sp).filter(e=>e.status==='queued'&&!onC.has(e.player_id)&&!L[e.player_id]&&grp(e.player_id)===g)
+    .sort((a,b)=>ms(a.queue_ticket)-ms(b.queue_ticket)||a.player_id.localeCompare(b.player_id)).map(e=>e.player_id);}
+function myState(){
+  const id=me.id,e=sp[id],lc=liveCourts().find(c=>slots(c).includes(id));
+  if(lc)return {k:'court',c:lc};
+  if(!e)return {k:'none'};
+  if(e.status==='expected')return {k:'checkin'};
+  if(e.status==='resting')return {k:'rest'};
+  if(e.status==='left')return {k:'left'};
+  const L=lined();if(L[id])return {k:'next',c:L[id]};
+  const g=grp(id),pos=queue(g).indexOf(id)+1,anyPrep=courts.some(c=>c.standby&&c.division===g&&filled(c));
+  return {k:'queue',pos,ready:pos>0&&pos<=4&&!anyPrep};
+}
+const stateKey=s=>s.k+(s.c?':'+s.c.id+':'+slots(s.c).join(','):'');
+function update(){
+  if(view!=='dash')return;
+  const s=myState(),k=stateKey(s);
+  if(k!==lastKey&&(s.k==='next'||s.k==='court')){
+    alertMsg=s.k==='next'?["You're NEXT in the queue!","Get ready. You play the next free court."]:[`Go to Court ${courtNo(s.c)} now`,'Your match is starting.'];
+    try{navigator.vibrate&&navigator.vibrate([250,120,250]);}catch(e){}
+  }
+  lastKey=k;render();
+}
+function teamsOf(c){const s=slots(c),mine=s.indexOf(me.id),mySide=mine<2?[0,1]:[2,3],other=mine<2?[2,3]:[0,1];
+  return {partner:s[mySide.find(i=>s[i]!==me.id)]||'',opp:other.map(i=>s[i]).filter(Boolean)};}
+
+/* ---------- rankings: win %, then streak, then point difference ---------- */
+function standings(div){
+  const rows={},list=matches.filter(m=>(m.division||'regular')===div).sort((a,b)=>(a.game||0)-(b.game||0)||ms(a.created_at)-ms(b.created_at));
+  const r=id=>rows[id]||(rows[id]={id,w:0,l:0,d:0,seq:[]});
+  list.forEach(m=>{const t1=m.score1>m.score2,mg=m.score1-m.score2;
+    (m.team1||[]).forEach(p=>{const x=r(p);x.d+=mg;x.seq.push(t1);t1?x.w++:x.l++;});
+    (m.team2||[]).forEach(p=>{const x=r(p);x.d-=mg;x.seq.push(!t1);t1?x.l++:x.w++;});});
+  const out=Object.values(rows).map(x=>{const gp=x.w+x.l;let st=0;const last=x.seq[x.seq.length-1];
+    for(let i=x.seq.length-1;i>=0&&x.seq[i]===last;i--)st++;
+    return {...x,gp,pct:gp?Math.round(x.w/gp*100):0,streak:last?st:-st,org:orgs.has(x.id)};});
+  const ord=(a,b)=>b.pct-a.pct||b.streak-a.streak||b.d-a.d||String((PL[a.id]||{}).name||a.id).localeCompare((PL[b.id]||{}).name||b.id);
+  return out.filter(x=>!x.org).sort(ord).concat(out.filter(x=>x.org).sort(ord));
+}
+const myDiv=()=>social()?'social':((PL[me.id]||me).division||'regular');
+
+/* ---------- views ---------- */
+function ticket(){
+  const P=S.payment||{},s=S.session,org=P.organisers||[];
+  const bank=[['Bank',P.bank_name],['Account name',P.account_name],['Account number',P.account_no],['IBAN',P.iban]].filter(x=>x[1]);
+  const kv=[['Venue',P.venue],['Division',P.division_note],['Court rate',P.court_rate],['Paddle rental',P.paddle_rate]].filter(x=>x[1]);
+  return `${LOGO()}
+  <div class="card" style="padding:0;overflow:hidden"><div style="background:var(--ink);color:#fff;padding:16px"><div class="lb" style="color:#C2D437">Your session ticket</div>
+    <div class="ser" style="font-size:28px;line-height:1.15;margin-top:4px">${esc(s.label||'Aftershift session')}</div>
+    <div style="color:#E1E0DE;font-size:15px">${fmtDate(s.date)}${P.session_time?' · '+esc(P.session_time):''}</div></div>
+    ${kv.length?`<div style="border-top:2px dashed var(--line);display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px">${kv.map(([k,v])=>`<div><div class="k">${k}</div><div style="font-weight:800;font-size:15px">${esc(v)}</div></div>`).join('')}</div>`:''}</div>
+  ${P.ziina_url||bank.length?`<div class="card"><div class="lb">Pay for tonight</div>
+    ${P.ziina_url?`<a class="b dark" style="margin-top:12px" href="${esc(P.ziina_url)}" target="_blank" rel="noopener">Pay${P.court_rate?' '+esc(P.court_rate):''} with Ziina</a>`:''}
+    ${bank.length?`<div class="lb" style="margin:16px 0 4px">Or bank transfer</div>${bank.map(([k,v])=>`<div class="row"><div style="flex:1;min-width:0"><div class="k">${k}</div><div class="v">${esc(v)}</div></div><button class="ic" data-act="copy" data-v="${esc(v)}" aria-label="Copy ${k}">Copy</button></div>`).join('')}`:''}
+    <div style="font-size:14px;color:var(--muted);margin-top:8px">After paying, send your receipt to an organiser below.</div></div>`:''}
+  ${org.length?`<div class="card"><div class="lb">Organisers</div>${org.map(o=>{const d=String(o.phone||'').replace(/[^0-9]/g,'');
+    return `<div class="row">${av({name:o.name},40)}<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:16px">${esc(o.name)}</div><div style="font-size:14px;color:var(--muted)">${esc(o.phone)}</div></div>
+      ${o.phone?`<button class="ic" data-act="copy" data-v="${esc(o.phone)}" aria-label="Copy number">Copy</button>`:''}${d?`<a class="ic wa" href="https://wa.me/${d}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(o.name)}">WA</a>`:''}</div>`;}).join('')}</div>`:''}
+  <div style="margin-top:16px"><button class="b" data-act="join">Already paid? Join the session now</button></div>
+  ${me?`<p style="text-align:center;font-size:14px;margin:10px 0 0">Signed in as <b>${esc(me.name)}</b> · <button class="link" data-act="notme">Not ${esc(me.name)}?</button></p>`:''}`;
+}
+function pickV(){const list=S.players.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  return `${LOGO('sm')}<div class="lb" style="margin-top:16px">${esc(S.session.label||'Tonight')}</div><div class="ser" style="font-size:32px;margin:2px 0 14px">Who are you?</div>
+  ${list.length?`<div class="grid3">${list.map(p=>`<button class="pp" data-act="pick" data-id="${esc(p.id)}">${av(p,54)}<span>${esc(p.name)}</span></button>`).join('')}</div>`:'<p>Nobody is on tonight\'s list yet.</p>'}
+  <p style="font-size:14px;color:var(--muted);margin-top:16px">Only players registered for tonight appear here. Not listed? Talk to an organiser.</p>
+  <button class="link" data-act="back">← Back to the ticket</button>`;}
+function confirmV(){return `<div style="text-align:center;margin-top:8vh">${av(pick,110)}<div class="ser" style="font-size:30px;margin-top:14px">Are you sure you're ${esc(pick.name)}?</div>
+  <p style="color:var(--muted)">Only continue if this is you. Your games and stamps are linked to this name.</p>
+  <div style="display:grid;gap:10px;margin-top:20px"><button class="b" data-act="yes">Yes, that's me</button><button class="b q" data-act="pickagain">No, go back</button></div></div>`;}
+function padV(title,sub){const d=[0,1,2,3].map(i=>`<i class="${i<pin.length?'on':''}"></i>`).join('');
+  return `<div style="display:flex;align-items:center"><button class="link" data-act="pickagain">← Not you?</button><span style="flex:1"></span>${LOGO('sm')}</div>
+  <div style="text-align:center;margin-top:10px">${av(pick,80)}<div class="ser" style="font-size:28px;margin-top:8px">${title}</div><div style="color:var(--muted);font-size:15px">${sub}</div></div>
+  <div class="dots">${d}</div>${msg?`<p class="err">${esc(msg)}</p>`:''}
+  <div class="pad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button class="key" data-act="key" data-v="${k}">${k}</button>`).join('')}</div>`;}
+function checkinV(){return `<div style="text-align:center;margin-top:10vh">${av(pick,90)}<div class="ser" style="font-size:28px;margin-top:12px">Check in first</div>
+  <p style="font-size:16px">Ask an organiser to mark you as <b>Arrived</b>, then tap below.</p>
+  <div style="display:grid;gap:10px;margin-top:16px"><button class="b" data-act="retry">I've checked in, try again</button><button class="b q" data-act="pickagain">Go back</button></div></div>`;}
+function msgV(title,body){return `${LOGO()}<div style="text-align:center;margin-top:14vh"><div class="ser" style="font-size:32px">${title}</div><p style="font-size:17px">${body}</p></div>`;}
+
+function hero(){
+  const s=myState();
+  if(s.k==='court'){const t=teamsOf(s.c),r=remaining(s.c);
+    return `<div class="card" style="background:var(--lime);border-color:var(--lime)"><div class="lb" style="color:var(--ink)">Playing now</div>
+      <div class="ser" style="font-size:46px;line-height:1">Court ${courtNo(s.c)}</div>
+      <div style="font-weight:800;font-size:24px;margin:2px 0 10px" data-timer="${s.c.id}">${s.c.started_at?(r?fmt(r)+' left':"Time's up"):'Starting'}</div>
+      <div style="font-size:16px"><b>With</b> ${t.partner?nm(t.partner):'—'}<br><b>Against</b> ${t.opp.map(nm).join(' + ')||'—'}</div></div>`;}
+  if(s.k==='next'){const t=teamsOf(s.c);
+    return `<div class="card" style="background:var(--next);border:2px solid var(--lime)"><div class="lb">You're next</div>
+      <div class="ser" style="font-size:36px;line-height:1.1">Next free court</div><div style="font-size:15px;margin:4px 0 10px">Stay close and keep your paddle ready.</div>
+      <div style="font-size:16px"><b>With</b> ${t.partner?nm(t.partner):'—'}<br><b>Against</b> ${t.opp.map(nm).join(' + ')||'—'}</div></div>`;}
+  if(s.k==='queue')return `<div class="card"><div class="lb">${s.ready?'Get ready':'In the queue'}</div>
+      <div style="display:flex;align-items:baseline;gap:8px"><span class="ser" style="font-size:64px;line-height:1">#${s.pos||'–'}</span><span style="font-size:16px;color:var(--muted)">in line</span></div>
+      <div style="font-size:15px">${s.ready?'You\'re in the next group. Stay close to the courts.':'We\'ll tell you here when you\'re lined up.'}</div></div>`;
+  const t={checkin:['Not checked in yet','Ask an organiser to mark you as Arrived.'],rest:['Sitting out','Tell an organiser when you\'re ready to play again.'],
+    left:['Done for the night','Thanks for playing.'],none:['Not on tonight\'s list','Talk to an organiser.']}[s.k];
+  return `<div class="card"><div class="lb">${t[0]}</div><div style="font-size:16px;margin-top:4px">${t[1]}</div></div>`;}
+function myRecord(){let w=0,l=0;matches.forEach(m=>{const t1=m.score1>m.score2;if((m.team1||[]).includes(me.id))t1?w++:l++;if((m.team2||[]).includes(me.id))t1?l++:w++;});return {w,l};}
+function homeV(){const r=myRecord(),gp=r.w+r.l;
+  return `<div style="display:flex;align-items:center;gap:12px">${av(PL[me.id]||me,50)}<div style="flex:1"><div class="ser" style="font-size:26px;line-height:1.1">${esc(me.name)}</div>
+    <div style="font-size:14px;color:var(--muted)">${esc(S.session.label||'')} · ${fmtDate(S.session.date)}</div></div></div>
+  ${alertMsg?`<div class="alert"><div style="flex:1"><b>${alertMsg[0]}</b>${alertMsg[1]}</div><button class="link" style="color:#fff" data-act="dismiss">OK</button></div>`:''}
+  ${hero()}
+  <div class="grid3" style="margin-top:14px">${[['Won',r.w],['Lost',r.l],['Win %',gp?Math.round(r.w/gp*100)+'%':'–']].map(([a,b])=>`<div class="card" style="margin:0;text-align:center;padding:12px 6px"><div class="lb" style="font-size:11px">${a}</div><div style="font-weight:800;font-size:26px">${b}</div></div>`).join('')}</div>`;}
+function courtsV(){
+  const lc=liveCourts(),g=grp(me.id),preps=courts.filter(c=>c.standby&&c.division===g&&filled(c)),q=queue(g);
+  const who=id=>id?(id===me.id?`<span class="me">${nm(id)}</span>`:nm(id)):'<span style="color:var(--line2)">…</span>';
+  return `<div class="ser" style="font-size:30px">Courts</div>
+  ${lc.map(c=>{const s=slots(c),n=filled(c),r=remaining(c);
+    return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px;letter-spacing:.06em">COURT ${courtNo(c)}</b>
+      <span style="font-weight:800;color:${r===0&&n===4?'var(--red)':'var(--muted)'}" data-timer="${c.id}">${!n?'Free':n<4?'Getting ready':c.started_at?(r?fmt(r):"Time's up"):'Starting'}</span></div>
+      ${n?`<div class="court"><div>${who(s[0])}<br>${who(s[1])}</div><div>${who(s[2])}<br>${who(s[3])}</div></div>`:''}</div>`;}).join('')||'<p>No courts running yet.</p>'}
+  ${preps.length?`<div class="lb" style="margin-top:18px">Next match</div>${preps.map(c=>{const s=slots(c);return `<div class="card" style="background:var(--next);border-color:var(--lime);margin-top:8px"><div class="court" style="margin:0;background:#fff"><div>${who(s[0])}<br>${who(s[1])}</div><div>${who(s[2])}<br>${who(s[3])}</div></div></div>`;}).join('')}`:''}
+  <div class="lb" style="margin-top:18px">Waiting · ${q.length}</div>
+  ${q.map((id,i)=>`<div class="wl ${id===me.id?'mine':''}"><span style="width:26px">${i+1}</span>${av(PL[id],30)}<span>${nm(id)}${id===me.id?' (you)':''}</span></div>`).join('')||'<p style="color:var(--muted)">Nobody waiting.</p>'}`;}
+function ranksV(){const div=myDiv(),rows=standings(div),name={regular:'Regular',ascend:'Ascend',social:'Social play'}[div]||div;let n=0;
+  return `<div class="ser" style="font-size:30px">Tonight's ranks</div><div style="font-size:14px;color:var(--muted)">${name} · win %, then streak, then point difference</div>
+  <div class="card" style="padding:0;overflow:hidden">${rows.length?rows.map(r=>`<div class="lr ${r.id===me.id?'mine':''}"><b style="color:#66740F">${r.org?'–':++n}</b>
+    <span style="display:flex;align-items:center;gap:8px;min-width:0">${av(PL[r.id],30)}<span style="font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm(r.id)}${r.org?' <small style="color:var(--muted)">/O</small>':''}</span></span>
+    <span style="text-align:right">${r.w}–${r.l}</span><b style="text-align:right">${r.pct}%</b></div>`).join(''):'<p style="padding:16px;margin:0">No games finished yet.</p>'}</div>`;}
+function meV(){const mine=matches.filter(m=>(m.team1||[]).includes(me.id)||(m.team2||[]).includes(me.id)).sort((a,b)=>ms(a.created_at)-ms(b.created_at));
+  return `<div style="text-align:center">${av(PL[me.id]||me,84)}<div class="ser" style="font-size:30px;margin-top:8px">${esc(me.name)}</div></div>
+  <div class="card"><div class="lb">Tonight's games</div>${mine.length?mine.map((m,i)=>{const a=(m.team1||[]).includes(me.id),my=a?m.team1:m.team2,op=a?m.team2:m.team1,ms1=a?m.score1:m.score2,os=a?m.score2:m.score1,won=ms1>os;
+    return `<div class="row" style="align-items:flex-start"><div style="flex:1;font-size:15px"><b>Game ${i+1}</b> · with ${nm(my.find(x=>x!==me.id)||'')}<br><span style="color:var(--muted)">vs ${op.map(nm).join(' + ')}</span></div>
+      <div style="text-align:right;font-weight:800;color:${won?'#4F5E0A':'var(--muted)'}">${ms1}–${os}<br>${won?'Won':'Lost'}</div></div>`;}).join(''):'<p style="margin:8px 0 0">No games finished yet.</p>'}</div>
+  <div class="card"><div class="lb">This phone</div><p style="margin:6px 0 12px;font-size:15px">This phone is remembered, so you won't need your PIN next session.</p><button class="b q" data-act="notme">Not ${esc(me.name)}? Sign out</button></div>`;}
+function passV(){return `<div class="ser" style="font-size:30px">The Aftershift Pass</div><div class="card"><p style="margin:0;font-size:16px">Your loyalty stamps will appear here soon.</p></div>`;}
+function nav(){const T=[['home','Home'],['courts','Courts'],['ranks','Ranks'],['pass','Pass'],['me','Me']];
+  return `<nav class="nav">${T.map(([k,l])=>`<button class="${tab===k?'on':''}" data-act="tab" data-v="${k}"><span>${l}</span></button>`).join('')}</nav>`;}
+
+function render(){
+  let h='';$('#navwrap').innerHTML='';
+  if(view==='expired')h=msgV('This QR has expired','It may be more than 6 hours old, or the session has ended.<br>Ask an organiser for tonight\'s QR.');
+  else if(view==='error')h=msgV('Something went wrong','Check your internet connection and scan again.');
+  else if(view==='ticket')h=ticket();
+  else if(view==='pick')h=pickV();
+  else if(view==='confirm')h=confirmV();
+  else if(view==='login')h=padV('Hi, '+esc(pick.name),'Enter your 4-digit PIN');
+  else if(view==='create')h=padV(pinFirst?'Enter it again':'Create your PIN',pinFirst?'To make sure it\'s right':'Tip: use the last 4 digits of your phone number');
+  else if(view==='checkin')h=checkinV();
+  else if(view==='notlisted')h=msgV('You\'re not on tonight\'s list','Talk to an organiser to be added.')+`<div style="text-align:center"><button class="link" data-act="notme">Not ${esc(me.name)}?</button></div>`;
+  else if(view==='ended')h=msgV('Session ended','Thanks for playing tonight. See you next session.');
+  else if(view==='dash'){h={home:homeV,courts:courtsV,ranks:ranksV,pass:passV,me:meV}[tab]();$('#navwrap').innerHTML=nav();}
+  else h='<p style="text-align:center;margin-top:30vh">Loading…</p>';
+  $('#app').innerHTML=h;
+}
+setInterval(()=>{if(view!=='dash')return;document.querySelectorAll('[data-timer]').forEach(el=>{const c=courts.find(x=>String(x.id)===el.dataset.timer);if(!c||!c.started_at||filled(c)<4)return;
+  const r=remaining(c);el.textContent=el.closest('.card').style.background?(r?fmt(r)+' left':"Time's up"):(r?fmt(r):"Time's up");});},1000);
+
+/* ---------- PIN ---------- */
+async function onPin(){
+  if(view==='login'){
+    const r=await sb.rpc('portal_login',{p_token:token,p_player:pick.id,p_pin:pin});pin='';
+    if(r.error){msg='Could not check your PIN. Try again.';return render();}
+    const d=r.data;
+    if(d.ok){setDev(d.device);me={id:pick.id,name:pick.name,photo:pick.photo,division:pick.division};msg='';return enterDash();}
+    if(d.reason==='expired'){view='expired';return render();}
+    if(d.reason==='not_arrived'){view='checkin';msg='';return render();}
+    if(d.reason==='no_pin'){view='create';pinFirst='';msg='';return render();}
+    msg=d.reason==='locked'||d.tries_left<=0?'Too many wrong tries. Wait 15 minutes or ask an organiser to reset your PIN.':`Wrong PIN. ${d.tries_left} ${d.tries_left===1?'try':'tries'} left.`;
+    return render();}
+  if(view==='create'){
+    if(!pinFirst){pinFirst=pin;pin='';msg='';return render();}
+    if(pin!==pinFirst){pin='';pinFirst='';msg="The PINs didn't match. Let's try again.";return render();}
+    const r=await sb.rpc('portal_create_pin',{p_token:token,p_player:pick.id,p_pin:pin});pin='';pinFirst='';
+    if(r.error){msg='Could not save your PIN. Try again.';return render();}
+    const d=r.data;
+    if(d.ok){setDev(d.device);me={id:pick.id,name:pick.name,photo:pick.photo,division:pick.division};msg='';toast('PIN saved');return enterDash();}
+    if(d.reason==='pin_exists'){view='login';msg='This name already has a PIN. Enter it below.';return render();}
+    if(d.reason==='not_arrived'){view='checkin';msg='';return render();}
+    if(d.reason==='expired'){view='expired';return render();}
+    msg='Please use 4 numbers.';return render();}
+}
+async function afterConfirm(){
+  await refreshSession();if(view==='expired')return render();
+  const p=S.players.find(x=>x.id===pick.id);if(!p){view='pick';return render();}
+  pick=p;pin='';pinFirst='';msg='';
+  view=!p.arrived?'checkin':p.has_pin?'login':'create';render();
+}
+
+/* ---------- taps ---------- */
+let busy=false;
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-act]');if(!el||busy)return;const d=el.dataset;busy=true;
+  try{switch(d.act){
+    case 'copy':{const v=d.v;try{await navigator.clipboard.writeText(v);}catch(_){const t=document.createElement('textarea');t.value=v;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();}
+      el.textContent='✓';setTimeout(()=>el.textContent='Copy',1400);break;}
+    case 'join':
+      if(me){if(S.players.some(p=>p.id===me.id)){await enterDash();}else{view='notlisted';render();}}
+      else{view='pick';render();scrollTo(0,0);}break;
+    case 'back': view='ticket';render();break;
+    case 'pick': pick=S.players.find(p=>p.id===d.id);view='confirm';render();scrollTo(0,0);break;
+    case 'pickagain': pick=null;pin='';pinFirst='';msg='';view='pick';render();break;
+    case 'yes': await afterConfirm();break;
+    case 'retry': await afterConfirm();break;
+    case 'key': if(d.v==='⌫')pin=pin.slice(0,-1);else if(pin.length<4)pin+=d.v;render();if(pin.length===4)await onPin();break;
+    case 'notme': {const dev=getDev();if(dev)await sb.rpc('portal_logout',{p_device:dev});setDev(null);me=null;if(chan){sb.removeChannel(chan);chan=null;}
+      alertMsg=null;tab='home';view='pick';render();break;}
+    case 'tab': tab=d.v;render();scrollTo(0,0);break;
+    case 'dismiss': alertMsg=null;render();break;
+  }}catch(err){console.error(err);toast('Something went wrong. Try again.');}finally{busy=false;}});
+
+start().catch(err=>{console.error(err);view='error';render();});
+</script>
+</body>
+</html>
