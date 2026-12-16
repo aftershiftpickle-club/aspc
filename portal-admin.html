@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ASPC · Player portal admin</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EEEDEC;--card:#FFFFFF;--ink:#24211C;--muted:#4A4E22;--line:#D7D5D1;--line2:#A9A69E;--lime:#B5C42F;--ok:#4F5E0A;--red:#B23E28;
+  --serif:"DM Serif Display",Georgia,serif;--sans:"Manrope",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(--sans)}
+.wrap{width:min(980px,100% - 2rem);margin:0 auto;padding:1rem 0 4rem}
+.top{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;padding:.6rem 0 1rem;border-bottom:1px solid var(--line);margin-bottom:1rem}
+.logo{height:46px;width:auto;display:block}
+.grow{flex:1}
+h1,h2{font-family:var(--serif);font-weight:400;margin:0;color:var(--ink)}
+h1{font-size:30px}h2{font-size:24px;margin-bottom:.3rem}
+.lb{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.note{font-size:15px;color:var(--muted);margin:.2rem 0 1rem}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.b{border:0;background:var(--lime);color:var(--ink);font:800 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:12px 18px;cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;gap:.4rem}
+.b.q{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line2)}
+.b.r{background:#fff;color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
+.b:disabled{opacity:.4;cursor:not-allowed}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:1rem 0}
+.tabs button{border:0;background:#E1E0DE;color:var(--muted);font:800 14px var(--sans);border-radius:999px;padding:10px 16px;cursor:pointer}
+.tabs button.on{background:var(--lime);color:var(--ink)}
+select,input{font:500 16px var(--sans);color:var(--ink);background:#fff;border:1.5px solid #C4C1BA;border-radius:10px;padding:10px 12px;width:100%}
+select:focus,input:focus{outline:0;border-color:var(--lime)}
+.f{display:grid;gap:4px;margin-bottom:12px}
+.f span{font-size:14px;font-weight:800;color:var(--muted)}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 14px}
+.qrrow{display:flex;gap:20px;flex-wrap:wrap;align-items:center}
+#qrbox{padding:10px;background:#fff;border:1px solid var(--line);border-radius:12px;line-height:0}
+.st{font-weight:800;font-size:18px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #E1E0DE}
+.av{width:42px;height:42px;border-radius:50%;flex:none;background:#E1E0DE center/cover;color:var(--muted);font:800 14px var(--sans);display:grid;place-items:center}
+.pill{border:0;border-radius:999px;padding:10px 14px;font:800 13px var(--sans);cursor:pointer;min-height:44px}
+.pill.y{background:var(--lime);color:var(--ink)}
+.pill.n{background:#F1EADB;color:#6B4F1D}
+.big{position:fixed;inset:0;background:#fff;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center}
+.big #bigqr{line-height:0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:800;padding:12px 18px;border-radius:12px;opacity:0;transition:.25s;z-index:60;max-width:90vw;text-align:center}
+.toast.show{opacity:1}.toast.err{background:var(--red)}
+.login{max-width:420px;margin:8vh auto}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p>Loading…</p></div>
+<div class="toast" id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const SUPABASE_URL='https://wczulosdzoewznxlawfj.supabase.co';
+const SUPABASE_KEY='sb_publishable_ZPRnMslT6BWplkRvVaiRXA_PUh-bQlO';
+const QR_HOURS=6;
+const sb=createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const LOGO=`<svg class="logo" viewBox="0 0 400 168" role="img" aria-label="Aftershift Pickleclub"><g fill="#24211C"><polygon points="150,22 200,17 200,26"/><polygon points="118,43 198,38 198,48"/><polygon points="146,64 202,58 202,67"/></g><circle fill="#A9BC2A" cx="240" cy="40" r="34"/><g fill="#EEEDEC"><ellipse cx="232" cy="19" rx="6" ry="5"/><ellipse cx="258" cy="27" rx="5" ry="6" transform="rotate(20 258 27)"/><ellipse cx="218" cy="38" rx="5" ry="6" transform="rotate(-15 218 38)"/><circle cx="241" cy="45" r="6"/><ellipse cx="225" cy="60" rx="6" ry="5"/><ellipse cx="258" cy="57" rx="5" ry="6" transform="rotate(25 258 57)"/></g><text fill="#24211C" x="206" y="122" text-anchor="middle" font-size="31" letter-spacing="12" font-family="Manrope,sans-serif" font-weight="800">AFTERSHIFT</text><g stroke="#A9BC2A" stroke-width="3" stroke-linecap="round"><line x1="36" y1="153" x2="78" y2="153"/><line x1="334" y1="153" x2="376" y2="153"/></g><text fill="#8E9C22" x="210" y="160" text-anchor="middle" font-size="19" letter-spacing="10" font-family="Manrope,sans-serif" font-weight="800">PICKLECLUB</text></svg>`;
+const FIELDS=[['venue','Venue'],['session_time','Session time'],['division_note','Division (e.g. Regular + Ascend)'],
+  ['court_rate','Court rate'],['paddle_rate','Paddle rental'],['ziina_url','Ziina payment link'],
+  ['bank_name','Bank'],['account_name','Account name'],['account_no','Account number'],['iban','IBAN']];
+
+let user=null,sessions=[],cur=null,portal=null,settings={},roster=[],paid={},tab='qr',orgDraft=null,big=false;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const need=r=>{if(r.error)throw r.error;return r.data;};
+function toast(m,err){const t=$('#toast');t.textContent=m;t.className='toast show'+(err?' err':'');clearTimeout(t._h);t._h=setTimeout(()=>t.className='toast',err?5000:2500);}
+const curS=()=>sessions.find(s=>s.id===cur);
+const fmtDate=iso=>{const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});};
+const tm=t=>new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>b.toString(16).padStart(2,'0')).join('');
+const link=()=>portal?`${location.origin}/play.html?s=${portal.qr_token}`:'';
+function qrState(){if(curS()&&curS().status==='ended')return 'ended';if(!portal)return 'none';
+  if(!portal.qr_active)return 'off';if(new Date(portal.expires_at)<=new Date())return 'expired';return 'live';}
+function leftText(){const m=Math.max(0,Math.round((new Date(portal.expires_at)-Date.now())/60000));return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m';}
+
+/* ---------- data ---------- */
+async function loadAll(){
+  sessions=need(await sb.from('sessions').select('id,session_date,label,status,session_type').order('session_date',{ascending:false}).limit(40));
+  if(!cur||!curS())cur=(sessions.find(s=>s.status==='live')||sessions.find(s=>s.status==='planned')||sessions[0]||{}).id||null;
+  settings=need(await sb.from('portal_settings').select('*').eq('id',1).maybeSingle())||{};
+  await loadSession();
+}
+async function loadSession(){
+  orgDraft=null;
+  if(!cur){portal=null;roster=[];paid={};return;}
+  const [p,r,pay]=await Promise.all([
+    sb.from('session_portal').select('*').eq('session_id',cur).maybeSingle(),
+    sb.from('session_players').select('player_id,status').eq('session_id',cur),
+    sb.from('session_payments').select('player_id,paid').eq('session_id',cur)]);
+  portal=need(p);
+  const rows=need(r).filter(x=>x.status!=='left'),ids=rows.map(x=>x.player_id);
+  const pl=ids.length?need(await sb.from('players').select('id,name,photo_url,division').in('id',ids)):[];
+  const byId=Object.fromEntries(pl.map(x=>[x.id,x]));
+  roster=rows.map(x=>({...(byId[x.player_id]||{id:x.player_id,name:x.player_id}),status:x.status})).sort((a,b)=>a.name.localeCompare(b.name));
+  paid=Object.fromEntries(need(pay).map(x=>[x.player_id,x.paid]));
+}
+
+/* ---------- views ---------- */
+function render(){
+  if(!user){$('#app').innerHTML=`<div class="login box">${LOGO}<h1 style="margin-top:1rem">Organiser sign in</h1>
+    <p class="note">Same email and password as your admin panel.</p>
+    <form id="lf"><label class="f"><span>Email</span><input id="em" type="email" autocomplete="username" required></label>
+    <label class="f"><span>Password</span><input id="pw" type="password" autocomplete="current-password" required></label>
+    <button class="b" style="width:100%;justify-content:center">Sign in</button></form></div>`;return;}
+  const s=curS();
+  $('#app').innerHTML=`<div class="top">${LOGO}<span class="grow"></span>
+      <a class="b q" href="admin.html">← Back to admin</a><button class="b q" data-act="out">Sign out</button></div>
+    <h1>Player portal</h1><p class="note">QR code, ticket page and payments for each session.</p>
+    ${sessions.length?`<label class="f" style="max-width:520px"><span>Session</span><select id="pick">${sessions.map(x=>`<option value="${x.id}" ${x.id===cur?'selected':''}>${fmtDate(x.session_date)} · ${esc(x.label||'Session')}${x.status==='live'?' · LIVE':x.status==='ended'?' · ended':''}</option>`).join('')}</select></label>`:'<p>No sessions yet. Create one in the admin panel first.</p>'}
+    ${s?`<div class="tabs">${[['qr','Session QR'],['ticket','Ticket page'],['pay','Payments']].map(([k,l])=>`<button data-act="tab" data-v="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>
+    ${{qr:qrView,ticket:ticketView,pay:payView}[tab]()}`:''}`;
+  if(tab==='qr'&&portal&&qrState()==='live'&&window.QRCode)new QRCode($('#qrbox'),{text:link(),width:180,height:180,colorDark:'#24211C',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+}
+function qrView(){
+  const st=qrState(),s=curS();
+  if(st==='ended')return `<div class="box"><h2>Session QR</h2><p class="note" style="margin:0">This session has ended, so its QR no longer works. Pick tonight's session above.</p></div>`;
+  if(st!=='live')return `<div class="box" style="text-align:center;padding:32px 18px"><h2>Session QR</h2>
+    <p class="note">${st==='none'?'No QR yet for this session.':st==='off'?'This QR is turned off.':'This QR has expired.'}<br>A new QR works for ${QR_HOURS} hours from the moment you create it.</p>
+    <div class="btns" style="justify-content:center"><button class="b" data-act="make">${st==='none'?'Create QR':'Create new QR'}</button>
+    ${st==='off'&&new Date(portal.expires_at)>new Date()?'<button class="b q" data-act="on">Turn it back on</button>':''}</div></div>`;
+  return `<div class="box"><h2>Session QR</h2><div class="qrrow"><div id="qrbox"></div>
+    <div style="flex:1;min-width:220px;display:grid;gap:6px">
+      <div class="st" style="color:var(--ok)">Active · ${leftText()} left</div>
+      <div style="font-size:16px">Works until <b>${tm(portal.expires_at)}</b></div>
+      <div style="font-size:13px;color:var(--muted);word-break:break-all">${esc(link())}</div></div></div>
+    <div class="btns"><button class="b" data-act="big">Show large</button><button class="b q" data-act="dl">Download</button>
+      <button class="b q" data-act="make">Regenerate</button><button class="b r" data-act="off">Turn off</button></div>
+    <p class="note" style="margin:12px 0 0">Regenerate gives a fresh QR with a new ${QR_HOURS} hours. The old one stops working straight away.</p></div>
+    ${big?`<div class="big">${LOGO}<h1>${esc(s.label||'Tonight')}</h1><div id="bigqr"></div><p style="font-size:20px;font-weight:800;margin:0">Scan to join tonight's session</p>
+      <button class="b q" data-act="small">Close</button></div>`:''}`;
+}
+function merged(){return {...settings,...((portal&&portal.overrides)||{})};}
+function ticketView(){
+  const m=merged(),ov=(portal&&portal.overrides)||{};
+  if(!orgDraft)orgDraft=JSON.parse(JSON.stringify(m.organisers||[]));
+  const changed=Object.keys(ov);
+  return `<div class="box"><h2>Ticket page</h2><p class="note">What players see after scanning. Leave a box empty to hide it.</p>
+    ${changed.length?`<div style="background:#EEF2D6;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:15px">This session has its own changes. <button class="b q" style="min-height:36px;padding:6px 12px;margin-left:6px" data-act="clearov">Use the saved details again</button></div>`:''}
+    <div class="g2">${FIELDS.map(([k,l])=>`<label class="f"><span>${l}</span><input data-f="${k}" value="${esc(m[k])}"></label>`).join('')}</div>
+    <div class="lb" style="margin:6px 0 8px">Organisers</div>
+    ${orgDraft.map((o,i)=>`<div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><label class="f" style="flex:1 1 140px"><span>Name</span><input data-o="${i}" data-p="name" value="${esc(o.name)}"></label>
+      <label class="f" style="flex:2 1 200px"><span>WhatsApp number</span><input data-o="${i}" data-p="phone" value="${esc(o.phone)}" inputmode="tel"></label>
+      <button class="b q" style="margin-bottom:12px" data-act="orgdel" data-i="${i}">Remove</button></div>`).join('')}
+    <button class="b q" data-act="orgadd">+ Add organiser</button>
+    <div class="btns" style="margin-top:20px"><button class="b" data-act="saveall">Save for all sessions</button><button class="b q" data-act="saveone">Save for this session only</button></div></div>`;
+}
+function payView(){
+  const n=roster.filter(p=>paid[p.id]).length;
+  return `<div class="box"><h2>Payments</h2><p class="note">Tap a player when their payment arrives. ${n} of ${roster.length} paid.</p>
+    ${roster.length?roster.map(p=>`<div class="row"><span class="av" style="${p.photo_url?`background-image:url('${esc(p.photo_url)}')`:''}">${p.photo_url?'':esc(p.name.slice(0,2).toUpperCase())}</span>
+      <div class="grow"><div style="font-weight:800;font-size:17px">${esc(p.name)}</div><div style="font-size:14px;color:var(--muted)">${p.status==='expected'?'Registered, not arrived':'Arrived'}</div></div>
+      <button class="pill ${paid[p.id]?'y':'n'}" data-act="paid" data-id="${esc(p.id)}">${paid[p.id]?'✓ Paid':'Not paid'}</button></div>`).join('')
+      :'<p class="note">Nobody added to this session yet. Add players in the admin panel.</p>'}</div>`;
+}
+
+/* ---------- actions ---------- */
+function readTicket(){const v={};document.querySelectorAll('[data-f]').forEach(i=>v[i.dataset.f]=i.value.trim()||null);
+  v.organisers=orgDraft.filter(o=>(o.name||'').trim()).map(o=>({name:o.name.trim(),phone:(o.phone||'').trim()}));return v;}
+async function act(d){
+  switch(d.act){
+    case 'out': await sb.auth.signOut();user=null;render();break;
+    case 'tab': tab=d.v;render();break;
+    case 'make': {const row={session_id:cur,qr_token:rnd(),qr_active:true,expires_at:new Date(Date.now()+QR_HOURS*3600e3).toISOString()};
+      portal=need(await sb.from('session_portal').upsert(row,{onConflict:'session_id'}).select().single());render();toast('New QR ready — works for '+QR_HOURS+' hours');break;}
+    case 'off': if(!confirm('Turn this QR off? Anyone scanning it will see "This QR has expired".'))break;
+      portal=need(await sb.from('session_portal').update({qr_active:false}).eq('session_id',cur).select().single());render();toast('QR turned off');break;
+    case 'on': portal=need(await sb.from('session_portal').update({qr_active:true}).eq('session_id',cur).select().single());render();toast('QR is back on');break;
+    case 'big': big=true;render();new QRCode($('#bigqr'),{text:link(),width:Math.min(innerWidth,innerHeight)*0.6,height:Math.min(innerWidth,innerHeight)*0.6,colorDark:'#24211C',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});break;
+    case 'small': big=false;render();break;
+    case 'dl': {const tmp=document.createElement('div');new QRCode(tmp,{text:link(),width:1024,height:1024,colorDark:'#24211C',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+      const c=tmp.querySelector('canvas'),a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=`aftershift-qr-${curS().session_date}.png`;a.click();break;}
+    case 'orgadd': readOrgs();orgDraft.push({name:'',phone:''});render();break;
+    case 'orgdel': readOrgs();orgDraft.splice(Number(d.i),1);render();break;
+    case 'saveall': {readOrgs();const v=readTicket();
+      need(await sb.from('portal_settings').update({...v,updated_at:new Date().toISOString()}).eq('id',1));settings={...settings,...v};
+      orgDraft=null;render();toast('Saved for all sessions');break;}
+    case 'saveone': {readOrgs();const v=readTicket(),diff={};
+      Object.keys(v).forEach(k=>{if(JSON.stringify(v[k]??null)!==JSON.stringify(settings[k]??null))diff[k]=v[k];});
+      const row={session_id:cur,overrides:Object.keys(diff).length?diff:null};
+      if(!portal){row.qr_active=false;row.expires_at=new Date().toISOString();}
+      portal=need(await sb.from('session_portal').upsert(row,{onConflict:'session_id'}).select().single());
+      orgDraft=null;render();toast('Saved for this session only');break;}
+    case 'clearov': portal=need(await sb.from('session_portal').update({overrides:null}).eq('session_id',cur).select().single());orgDraft=null;render();toast('Back to the saved details');break;
+    case 'paid': {const v=!paid[d.id];
+      need(await sb.from('session_payments').upsert({session_id:cur,player_id:d.id,paid:v,updated_at:new Date().toISOString()},{onConflict:'session_id,player_id'}));
+      paid[d.id]=v;render();break;}
+  }
+}
+function readOrgs(){if(!orgDraft)return;document.querySelectorAll('[data-o]').forEach(i=>{const o=orgDraft[Number(i.dataset.o)];if(o)o[i.dataset.p]=i.value;});}
+let busy=false;
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-act]');if(!el||busy)return;busy=true;
+  try{await act(el.dataset);}catch(err){console.error(err);toast('Not saved: '+(err.message||err),true);}finally{busy=false;}});
+document.addEventListener('change',async e=>{if(e.target.id!=='pick')return;cur=Number(e.target.value);big=false;
+  try{await loadSession();}catch(err){toast('Could not load: '+(err.message||err),true);}render();});
+document.addEventListener('submit',async e=>{if(e.target.id!=='lf')return;e.preventDefault();
+  const {data,error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
+  if(error)return toast(error.message==='Invalid login credentials'?'Wrong email or password':error.message,true);
+  user=data.user;try{await loadAll();}catch(err){toast('Could not load: '+(err.message||err),true);}render();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&big){big=false;render();}});
+setInterval(()=>{if(user&&tab==='qr'&&!big&&portal)render();},30000);
+
+(async()=>{try{const {data}=await sb.auth.getSession();user=data.session?.user||null;if(user)await loadAll();}
+  catch(err){toast('Could not load: '+(err.message||err),true);}render();})();
+</script>
+</body>
+</html>
