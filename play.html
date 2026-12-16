@@ -211,7 +211,7 @@ const myDiv=()=>social()?'social':((PL[me.id]||me).division||'regular');
 function ticket(){
   const P=S.payment||{},s=S.session,org=P.organisers||[];
   const bank=[['Bank',P.bank_name],['Account name',P.account_name],['Account number',P.account_no],['IBAN',P.iban]].filter(x=>x[1]);
-  const kv=[['Venue',P.venue],['Division',P.division_note],['Court rate',P.court_rate],['Paddle rental',P.paddle_rate]].filter(x=>x[1]);
+  const kv=[['Venue',P.venue],['Division',P.division_note],['Court rate',P.court_rate],['W/ paddle rent',P.paddle_rate]].filter(x=>x[1]);
   const opts=[...(P.ziina_url?[['ziina','Paid through Ziina','Using the Ziina link above']]:[]),
     ['bank','Paid by bank transfer','Send your receipt to an organiser'],['cash','Paying cash','Hand it to an organiser at check-in']];
   return `${LOGO()}
