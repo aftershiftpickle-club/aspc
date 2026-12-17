@@ -1,0 +1,12 @@
+{
+  "name": "Aftershift Pickleclub",
+  "short_name": "Aftershift",
+  "start_url": "/app.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#EEEDEC",
+  "theme_color": "#EEEDEC",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
