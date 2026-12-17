@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>ASPC Admin</title>
-<!-- Version: 18 Dec 2026 — Finish session button (end, awards, publish in one place) -->
+<!-- Version: 18 Dec 2026 — Finish session + next match for the app + lock-in requests from the app -->
 
 <script>
 (function(){var t;try{t=localStorage.getItem('aspc-theme')}catch(e){}
@@ -333,7 +333,8 @@ function demoDB(){
   return {players,player_private:Object.entries(D).map(([player_id,dupr])=>({player_id,dupr})),
     sessions:[{id:1,session_date:'2026-09-11',label:'Friday open play',status:'ended',published:true,session_type:'structured',match_mode:'rotation',tv_courts:3},
               {id:2,session_date:today,label:'Social play',status:'live',published:false,session_type:'social',match_mode:'roundrobin',tv_courts:3}],
-    courts,matches,session_players};
+    courts,matches,session_players,
+    lock_requests:[{id:900,session_id:2,from_player:'ejay',to_player:'russel',kind:'p',status:'accepted'}]};
 }
 function fakeClient(DB){
   let nextId=1000;const clone=x=>JSON.parse(JSON.stringify(x));
@@ -406,6 +407,7 @@ let modal=null,pendingPhoto=null,removePhoto=false,newType='social';
 let sel=null,lockSel=null,ending=null,courtsPanel=false,ST={},lastPlan={};
 let saveState={s:'ok',t:Date.now()};
 let fin=null,commendN=0;   // Finish session: the open panel, and how many commendations this session has
+let lockReqs=[],nextKey='',nextTimer=null;   // lock-in requests from the app; the next match saved for the app
 /* ops = actions in progress right now; epoch goes up whenever one starts or
    finishes. A background reload that overlaps an action is thrown away and
    retried, so half-finished changes never appear on screen.              */
@@ -568,15 +570,17 @@ async function loadAll(bg){
   return await loadSession(bg);
 }
 async function loadSession(bg){
-  if(!cur){roster={};courts=[];matches=[];commendN=0;return true;}
+  if(!cur){roster={};courts=[];matches=[];commendN=0;lockReqs=[];return true;}
   const e=epoch;
-  const [r,c,m,a]=await Promise.all([sb.from('session_players').select('*').eq('session_id',cur),
+  const [r,c,m,a,lr]=await Promise.all([sb.from('session_players').select('*').eq('session_id',cur),
     sb.from('courts').select('*').eq('session_id',cur).order('id'),
     sb.from('matches').select('*').eq('session_id',cur).order('created_at',{ascending:false}),
-    sb.from('awards').select('id').eq('session_id',cur).eq('kind','commend')]);
+    sb.from('awards').select('id').eq('session_id',cur).eq('kind','commend'),
+    sb.from('lock_requests').select('*').eq('session_id',cur).in('status',['pending','accepted'])]);
   if(bg&&(ops>0||e!==epoch))return false;
   roster=Object.fromEntries(need(r).map(x=>[x.player_id,x]));courts=need(c);matches=need(m);
   commendN=a&&!a.error?(a.data||[]).length:0;
+  lockReqs=lr&&!lr.error?(lr.data||[]):[];
   backupLocal();return true;
 }
 
@@ -586,7 +590,7 @@ const refresh=debounce(async()=>{
   if(ops>0){refresh();return;}                       // an action is running — wait for it to finish
   try{const ok=await loadAll(true);
     if(ok===false){refresh();return;}                // overlapped an action — try again
-    if(saveState.s==='err')setSave('ok');safeRender();}catch(e){console.error(e);}},400);
+    if(saveState.s==='err')setSave('ok');safeRender();publishNext();}catch(e){console.error(e);}},400);
 function subscribe(){
   if(channel)return;
   channel=sb.channel('aspc-admin')
@@ -594,6 +598,7 @@ function subscribe(){
     .on('postgres_changes',{event:'*',schema:'public',table:'courts'},refresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'matches'},refresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'sessions'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'lock_requests'},refresh)
     .subscribe(st=>{const el=$('#sync');if(el)el.classList.toggle('off',st!=='SUBSCRIBED');});
 }
 function safeRender(){const a=document.activeElement;
@@ -674,6 +679,19 @@ function suggestRaw(q,m){
   return best;}
 function suggestionsFor(g){const q=avail(g),s1=suggest(q);
   const s2=s1?suggest(q.filter(id=>!s1.flat().includes(id))):null;return [s1,s2];}
+
+/* ---- "You're in the next match" for the player app ----
+   Saves each section's next match (the same "Next" shown in the waiting
+   list) so players' phones can show it. A full prep court counts as next
+   on its own, so nothing extra is saved then. Only saved when it changes. */
+function nextPlanNow(){ST=stats();const plan={mode:mode(),groups:{}};
+  groups().forEach(g=>{const prep=fullPreps(g).length>0,s1=mode()==='manual'||prep?null:suggestionsFor(g)[0];
+    plan.groups[g]={prep,next:s1?s1.flat():[]};});return plan;}
+function publishNext(){const s=curS();if(!user||!s||s.status==='ended')return;
+  clearTimeout(nextTimer);nextTimer=setTimeout(async()=>{const s2=curS();if(!s2||s2.status==='ended')return;
+    const plan=nextPlanNow(),key=s2.id+'|'+JSON.stringify(plan);if(key===nextKey)return;
+    try{const r=await sb.from('session_next').upsert({session_id:s2.id,plan,updated_at:new Date().toISOString()},{onConflict:'session_id'});
+      if(!r.error)nextKey=key;else console.warn('Next match not saved',r.error);}catch(e){console.warn(e);}},1200);}
 
 /* ================= COURT ACTIONS ================= */
 async function upd(pid,patch){Object.assign(roster[pid],patch);
@@ -818,6 +836,7 @@ function render(){
     <nav class="atabs"><div class="wrap" style="display:flex;gap:.2rem;overflow-x:auto">${tabs.map(([k,l])=>`<button data-act="tab" data-tab="${k}" ${tab===k?'aria-current="page"':''}>${l}</button>`).join('')}</div></nav>
     <main class="wrap">${sessBar()}${body}</main>
     <footer class="wrap">ASPC Admin · Signed in as ${esc(user.email)}</footer>${selBar()}`;
+  publishNext();
 }
 function noDbView(){
   const b=readLocal();
@@ -887,6 +906,19 @@ function rallyView(){
   const [ml,md]=MODES[mode()];
   return `<div class="rule"><b>${ml}:</b> ${md} <span class="hide-sm">· <b>Tap a player</b>, then tap another player, an empty spot or someone waiting to swap them. Tap <b>🔗</b> to lock in a partner or rival${isSocial()?'':` (after ${MIN_LOCK_GAMES} game${MIN_LOCK_GAMES>1?'s':''} each)`}.${isSocial()?'':' Use <b>⇄</b> on a free court to move it between Regular and Ascend.'}</span></div>
     ${rallyBody()}`;
+}
+/* lock-in requests that players sent from the app.
+   "Both agreed" ones need your Approve. Pairs you already locked with 🔗 are hidden. */
+function lockReqBox(){
+  const list=lockReqs.filter(r=>{const l=lockOf(r.from_player);return !(l&&l.id===r.to_player);});
+  if(!list.length)return '';
+  return `<div class="box" style="margin-top:1.8rem;border-color:var(--accent)"><h3>Lock-in requests from the app · ${list.length}</h3>
+    <ul style="list-style:none;margin:0;padding:0;display:grid;gap:.4rem">${list.map(r=>`<li style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.45rem .6rem;border-radius:10px;background:var(--bg);border:1px solid var(--line)">
+      ${av(r.from_player,28)}${av(r.to_player,28)}<b style="color:var(--ink)">${esc(P(r.from_player).name)} and ${esc(P(r.to_player).name)}</b>
+      <span class="chip ${r.kind==='r'?'rival':'prep'}">${r.kind==='r'?'⚔ Rivals':'🔗 Partners'}</span>
+      <span class="dim" style="font-size:.8rem;flex:1;min-width:150px">${r.status==='accepted'?'Both agreed — waiting for you':`Waiting for ${esc(P(r.to_player).name)} to accept`}</span>
+      ${r.status==='accepted'?`<button class="btn sm" data-act="lockApprove" data-id="${r.id}">Approve</button>`:''}
+      <button class="btn quiet sm" data-act="lockDecline" data-id="${r.id}">Decline</button></li>`).join('')}</ul></div>`;
 }
 function groupBlock(g){
   const cs=courts.filter(c=>c.division===g),on=cs.filter(isOn),off=cs.filter(c=>!isOn(c)&&!isPrep(c)),preps=cs.filter(isPrep);
@@ -1352,7 +1384,7 @@ function arrivalsPanel(){
     <button class="btn quiet sm w" data-act="tab" data-tab="pool">+ Add or change players</button></aside>`;
 }
 function rallyBody(){
-  return `<div style="display:flex;flex-wrap:wrap;gap:0 1.2rem;align-items:flex-start">${arrivalsPanel()}<div style="flex:5 1 560px;min-width:0">${groups().map(groupBlock).join('')}</div></div>`;
+  return `<div style="display:flex;flex-wrap:wrap;gap:0 1.2rem;align-items:flex-start">${arrivalsPanel()}<div style="flex:5 1 560px;min-width:0">${lockReqBox()}${groups().map(groupBlock).join('')}</div></div>`;
 }
 function openNewSession(){
   const t=new Date(),iso=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
@@ -1675,6 +1707,18 @@ async function act(d,el,e){
       need(await sb.from('sessions').update({published:true}).eq('id',cur));await loadAll();
       fin.step=4;drawFinish();toast('Published ✓ — the podium is open in the app');break;
     case 'fsResults': closeModal();fin=null;tab='results';render();scrollTo(0,0);break;
+    /* ---- lock-in requests from the app ---- */
+    case 'lockApprove': {const r=lockReqs.find(x=>String(x.id)===String(d.id));if(!r)break;
+      if(!roster[r.from_player]||!roster[r.to_player]){toast('One of them is no longer in this session',true);break;}
+      await doLock({id:r.from_player,type:r.kind==='r'?'r':'p'},r.to_player);
+      const l=lockOf(r.from_player);
+      if(!l||l.id!==r.to_player){render();break;}   // the rules said no — the message already explains why
+      need(await sb.from('lock_requests').update({status:'approved',updated_at:new Date().toISOString()}).eq('id',r.id));
+      lockReqs=lockReqs.filter(x=>x.id!==r.id);render();break;}
+    case 'lockDecline': {const r=lockReqs.find(x=>String(x.id)===String(d.id));if(!r)break;
+      if(!confirm(`Decline the lock-in for ${P(r.from_player).name} and ${P(r.to_player).name}?`))break;
+      need(await sb.from('lock_requests').update({status:'declined',updated_at:new Date().toISOString()}).eq('id',r.id));
+      lockReqs=lockReqs.filter(x=>x.id!==r.id);render();toast('Lock-in request declined');break;}
     /* delete a session for good (test sessions etc.) — its courts, check-ins and games go with it */
     case 'delSession': {const s=curS();if(!s)break;const n=matches.length,id=s.id;
       if(!confirm(`Delete "${s.label||'Session'}" (${fmtDate(s.session_date)})?${n?` Its ${n} recorded game${n===1?'':'s'} will be deleted too and disappear from the website.`:''} This cannot be undone.`))break;
