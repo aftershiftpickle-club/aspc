@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#EEEDEC">
+<link rel="manifest" href="/manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Aftershift">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Aftershift Pickleclub</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;800&display=swap" rel="stylesheet">
 <style>
@@ -61,8 +66,10 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(-
 .lr{display:grid;grid-template-columns:28px 1fr 52px 50px;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid #E1E0DE;font-size:15px}
 .lr.mine{background:var(--next)}
 .link{border:0;background:none;color:var(--muted);font:800 14px var(--sans);text-decoration:underline;cursor:pointer;padding:6px}
-.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:30}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:30;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
+.steps{margin:6px 0 0;padding-left:20px;font-size:15px}
+.steps li{margin:4px 0}
 </style>
 </head>
 <body>
@@ -76,26 +83,64 @@ const SUPABASE_KEY='sb_publishable_ZPRnMslT6BWplkRvVaiRXA_PUh-bQlO';
 const GAME_SECONDS=600;
 const sb=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 const token=new URLSearchParams(location.search).get('s')||'';
-const DKEY='aspc-device',PKEY='aspc-pay-'+token;
+const DKEY='aspc-device',PKEY='aspc-pay-'+token,HKEY='aspc-push-hide';
 const MNAME={cash:'Cash',bank:'Bank transfer',ziina:'Ziina'};
 
 const LOGO=cls=>`<svg class="logo ${cls||''}" viewBox="0 0 400 168" role="img" aria-label="Aftershift Pickleclub"><g fill="#24211C"><polygon points="150,22 200,17 200,26"/><polygon points="118,43 198,38 198,48"/><polygon points="146,64 202,58 202,67"/></g><circle fill="#A9BC2A" cx="240" cy="40" r="34"/><g fill="#EEEDEC"><ellipse cx="232" cy="19" rx="6" ry="5"/><ellipse cx="258" cy="27" rx="5" ry="6" transform="rotate(20 258 27)"/><ellipse cx="218" cy="38" rx="5" ry="6" transform="rotate(-15 218 38)"/><circle cx="241" cy="45" r="6"/><ellipse cx="225" cy="60" rx="6" ry="5"/><ellipse cx="258" cy="57" rx="5" ry="6" transform="rotate(25 258 57)"/></g><text fill="#24211C" x="206" y="122" text-anchor="middle" font-size="31" letter-spacing="12" font-family="Manrope,sans-serif" font-weight="800">AFTERSHIFT</text><g stroke="#A9BC2A" stroke-width="3" stroke-linecap="round"><line x1="36" y1="153" x2="78" y2="153"/><line x1="334" y1="153" x2="376" y2="153"/></g><text fill="#8E9C22" x="210" y="160" text-anchor="middle" font-size="19" letter-spacing="10" font-family="Manrope,sans-serif" font-weight="800">PICKLECLUB</text></svg>`;
 
 let S=null,me=null,view='loading',tab='home',pick=null,pin='',pinFirst='',msg='',payErr=false,payInfo=null;
 let PL={},courts=[],sp={},matches=[],orgs=new Set(),lastKey=null,alertMsg=null,chan=null;
+let push='checking';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
 const read=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const getDev=()=>read(DKEY),setDev=v=>store(DKEY,v);
-let paySel=read(PKEY);
+let paySel=read(PKEY),pushHide=read(HKEY)==='1';
 const ms=t=>t?new Date(t).getTime():0;
 const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
 const nm=id=>esc((PL[id]||{name:id}).name);
-function toast(m){const t=$('#toast');t.textContent=m;t.className='toast show';clearTimeout(t._h);t._h=setTimeout(()=>t.className='toast',2000);}
+function toast(m){const t=$('#toast');t.textContent=m;t.className='toast show';clearTimeout(t._h);t._h=setTimeout(()=>t.className='toast',2600);}
 function av(p,s){p=p||{};const st=`width:${s}px;height:${s}px;font-size:${Math.round(s*.34)}px;`;
   return p.photo?`<span class="av" style="${st}background-image:url('${esc(p.photo)}')"></span>`:`<span class="av" style="${st}">${esc((p.name||'?').slice(0,2).toUpperCase())}</span>`;}
 function fmtDate(iso){const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});}
+
+/* ---------- court alerts (push notifications) ---------- */
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+const iosVer=()=>{const m=navigator.userAgent.match(/OS (\d+)_(\d+)/);return m?Number(m[1])+Number(m[2])/100:99;};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('sw',e));
+const swReady=()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,r)=>setTimeout(()=>r(new Error('Alerts could not start on this phone')),6000))]);
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0));};
+async function checkPush(){
+  try{
+    if(isIOS&&!standalone()){push=iosVer()<16.04?'oldios':'install';return;}
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){push=isIOS?'oldios':'unsupported';return;}
+    if(Notification.permission==='denied'){push='denied';return;}
+    const reg=await swReady(),sub=await reg.pushManager.getSubscription();
+    if(sub&&Notification.permission==='granted'){
+      const r=await sb.rpc('portal_push_subscribe',{p_device:getDev(),p_sub:sub.toJSON()});
+      push=r.data&&r.data.ok?'on':'off';
+    }else push='off';
+  }catch(e){console.warn(e);push='off';}
+}
+async function enablePush(){
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted'){push=perm==='denied'?'denied':'off';render();return;}
+  const k=await sb.rpc('portal_push_key');
+  if(k.error||!k.data){toast("Alerts aren't ready yet. Tell an organiser.");return;}
+  const reg=await swReady();
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.data)});
+  const r=await sb.rpc('portal_push_subscribe',{p_device:getDev(),p_sub:sub.toJSON()});
+  if(r.error||!r.data||!r.data.ok){toast('Could not turn on alerts. Try again.');return;}
+  push='on';render();toast('Alerts are on');
+}
+async function disablePush(){
+  try{if('serviceWorker' in navigator){const reg=await swReady(),sub=await reg.pushManager.getSubscription();
+    if(sub){await sb.rpc('portal_push_unsubscribe',{p_endpoint:sub.endpoint});await sub.unsubscribe();}}}catch(e){console.warn(e);}
+  if(push==='on')push='off';
+}
 
 /* ---------- start ---------- */
 async function start(){
@@ -149,6 +194,7 @@ function subscribe(){
 async function enterDash(){view='dash';render();
   await declarePay();await loadPay();
   try{await loadLive();}catch(e){toast('Reconnecting…');}
+  await checkPush();
   subscribe();lastKey=stateKey(myState());update();}
 setInterval(async()=>{if(view!=='dash'||document.hidden)return;
   try{const s=await sb.from('sessions').select('status').eq('id',S.session.id).single();
@@ -257,6 +303,17 @@ function payCard(){
   if(payInfo.declared)return `<div class="card" style="background:#F1EADB;border-color:#E3D3B4"><b>Waiting for confirmation</b><div style="font-size:15px">You said: ${esc(MNAME[payInfo.declared]||payInfo.declared)}. An organiser will confirm soon.</div></div>`;
   return `<div class="card" style="background:#F1EADB;border-color:#E3D3B4"><b>Payment not recorded yet</b><div style="font-size:15px">Talk to an organiser if you've already paid.</div></div>`;
 }
+function alertsCard(){
+  if(pushHide||['on','checking','unsupported'].includes(push))return '';
+  const box=(t,b,btn)=>`<div class="card" style="border:1.5px solid var(--lime)"><div style="font-weight:800;font-size:17px">🔔 ${t}</div>
+    <div style="font-size:15px;margin-top:4px">${b}</div>${btn?`<div style="margin-top:12px">${btn}</div>`:''}
+    <div style="text-align:right"><button class="link" data-act="pushhide">Not now</button></div></div>`;
+  if(push==='off')return box('Get court alerts',"We'll tell you when you're next and which court to go to, even with your phone locked.",'<button class="b" data-act="pushon">Turn on alerts</button>');
+  if(push==='install')return box('Get court alerts on iPhone',`<ol class="steps"><li>Tap the <b>Share</b> button in Safari.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>Aftershift</b> from your home screen, enter your PIN once, then tap <b>Turn on alerts</b>.</li></ol>`);
+  if(push==='oldios')return box('Court alerts','Your iPhone needs iOS 16.4 or newer for alerts. Keep this page open to see your court here.');
+  if(push==='denied')return box('Alerts are blocked','Allow notifications for this site in your phone settings, then come back here.');
+  return '';
+}
 function hero(){
   const s=myState();
   if(s.k==='court'){const t=teamsOf(s.c),r=remaining(s.c);
@@ -279,7 +336,7 @@ function homeV(){const r=myRecord(),gp=r.w+r.l;
   return `<div style="display:flex;align-items:center;gap:12px">${av(PL[me.id]||me,50)}<div style="flex:1"><div class="ser" style="font-size:26px;line-height:1.1">${esc(me.name)}</div>
     <div style="font-size:14px;color:var(--muted)">${esc(S.session.label||'')} · ${fmtDate(S.session.date)}</div></div></div>
   ${alertMsg?`<div class="alert"><div style="flex:1"><b>${alertMsg[0]}</b>${alertMsg[1]}</div><button class="link" style="color:#fff" data-act="dismiss">OK</button></div>`:''}
-  ${hero()}${payCard()}
+  ${hero()}${payCard()}${alertsCard()}
   <div class="grid3" style="margin-top:14px">${[['Won',r.w],['Lost',r.l],['Win %',gp?Math.round(r.w/gp*100)+'%':'–']].map(([a,b])=>`<div class="card" style="margin:0;text-align:center;padding:12px 6px"><div class="lb" style="font-size:11px">${a}</div><div style="font-weight:800;font-size:26px">${b}</div></div>`).join('')}</div>`;}
 function courtsV(){
   const lc=liveCourts(),g=grp(me.id),preps=courts.filter(c=>c.standby&&c.division===g&&filled(c)),q=queue(g);
@@ -297,11 +354,21 @@ function ranksV(){const div=myDiv(),rows=standings(div),name={regular:'Regular',
   <div class="card" style="padding:0;overflow:hidden">${rows.length?rows.map(r=>`<div class="lr ${r.id===me.id?'mine':''}"><b style="color:#66740F">${r.org?'–':++n}</b>
     <span style="display:flex;align-items:center;gap:8px;min-width:0">${av(PL[r.id],30)}<span style="font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm(r.id)}${r.org?' <small style="color:var(--muted)">/O</small>':''}</span></span>
     <span style="text-align:right">${r.w}–${r.l}</span><b style="text-align:right">${r.pct}%</b></div>`).join(''):'<p style="padding:16px;margin:0">No games finished yet.</p>'}</div>`;}
+function alertsMe(){
+  const t={on:'On for this phone.',off:"Off. Turn them on to hear when you're next and which court to go to.",
+    install:'On iPhone, add this page to your Home Screen first (Share, then Add to Home Screen). Then open it from there and turn alerts on.',
+    oldios:'Your iPhone needs iOS 16.4 or newer for alerts.',denied:'Blocked. Allow notifications for this site in your phone settings.',
+    unsupported:"This browser can't show alerts. Try Chrome on Android or Safari on iPhone.",checking:'Checking…'}[push]||'';
+  return `<div class="card"><div class="lb">Court alerts</div><p style="margin:6px 0 ${push==='on'||push==='off'?'12px':'0'};font-size:15px">${t}</p>
+    ${push==='on'?`<div style="display:grid;gap:8px"><button class="b" data-act="pushtest">Send me a test alert</button><button class="b q" data-act="pushoff">Turn off alerts</button></div>`
+      :push==='off'?'<button class="b" data-act="pushon">Turn on alerts</button>':''}</div>`;
+}
 function meV(){const mine=matches.filter(m=>(m.team1||[]).includes(me.id)||(m.team2||[]).includes(me.id)).sort((a,b)=>ms(a.created_at)-ms(b.created_at));
   return `<div style="text-align:center">${av(PL[me.id]||me,84)}<div class="ser" style="font-size:30px;margin-top:8px">${esc(me.name)}</div></div>
   <div class="card"><div class="lb">Tonight's games</div>${mine.length?mine.map((m,i)=>{const a=(m.team1||[]).includes(me.id),my=a?m.team1:m.team2,op=a?m.team2:m.team1,ms1=a?m.score1:m.score2,os=a?m.score2:m.score1,won=ms1>os;
     return `<div class="row" style="align-items:flex-start"><div style="flex:1;font-size:15px"><b>Game ${i+1}</b> · with ${nm(my.find(x=>x!==me.id)||'')}<br><span style="color:var(--muted)">vs ${op.map(nm).join(' + ')}</span></div>
       <div style="text-align:right;font-weight:800;color:${won?'#4F5E0A':'var(--muted)'}">${ms1}–${os}<br>${won?'Won':'Lost'}</div></div>`;}).join(''):'<p style="margin:8px 0 0">No games finished yet.</p>'}</div>
+  ${alertsMe()}
   <div class="card"><div class="lb">This phone</div><p style="margin:6px 0 12px;font-size:15px">This phone is remembered, so you won't need your PIN next session.</p><button class="b q" data-act="notme">Not ${esc(me.name)}? Sign out</button></div>`;}
 function passV(){return `<div class="ser" style="font-size:30px">The Aftershift Pass</div><div class="card"><p style="margin:0;font-size:16px">Your loyalty stamps will appear here soon.</p></div>`;}
 function nav(){const T=[['home','Home'],['courts','Courts'],['ranks','Ranks'],['pass','Pass'],['me','Me']];
@@ -309,7 +376,7 @@ function nav(){const T=[['home','Home'],['courts','Courts'],['ranks','Ranks'],['
 
 function render(){
   let h='';$('#navwrap').innerHTML='';
-  if(view==='expired')h=msgV('This QR has expired','It may be more than 6 hours old, or the session has ended.<br>Ask an organiser for tonight\'s QR.');
+  if(view==='expired')h=msgV('This QR has expired','It may be more than 6 hours old, or the session has ended.<br>Ask an organiser for tonight\'s QR.<br><br><span style="font-size:15px;color:var(--muted)">If you turned on court alerts, they stay on for your next session.</span>');
   else if(view==='error')h=msgV('Something went wrong','Check your internet connection and scan again.');
   else if(view==='ticket')h=ticket();
   else if(view==='pick')h=pickV();
@@ -375,11 +442,18 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
     case 'yes': await afterConfirm();break;
     case 'retry': await afterConfirm();break;
     case 'key': if(d.v==='⌫')pin=pin.slice(0,-1);else if(pin.length<4)pin+=d.v;render();if(pin.length===4)await onPin();break;
-    case 'notme': {const dev=getDev();if(dev)await sb.rpc('portal_logout',{p_device:dev});setDev(null);me=null;payInfo=null;if(chan){sb.removeChannel(chan);chan=null;}
+    case 'notme': {await disablePush();const dev=getDev();if(dev)await sb.rpc('portal_logout',{p_device:dev});setDev(null);me=null;payInfo=null;if(chan){sb.removeChannel(chan);chan=null;}
       alertMsg=null;tab='home';view='pick';render();break;}
     case 'tab': tab=d.v;render();scrollTo(0,0);break;
     case 'dismiss': alertMsg=null;render();break;
-  }}catch(err){console.error(err);toast('Something went wrong. Try again.');}finally{busy=false;}});
+    case 'pushon': await enablePush();break;
+    case 'pushoff': await disablePush();render();toast('Alerts are off');break;
+    case 'pushhide': pushHide=true;store(HKEY,'1');render();toast('You can turn alerts on any time in Me');break;
+    case 'pushtest': {const r=await sb.rpc('portal_push_test',{p_device:getDev()});
+      if(r.data&&r.data.ok)toast('Test sent. Check your notifications.');
+      else if(r.data&&r.data.reason==='wait')toast('Wait 30 seconds before another test');
+      else{toast('Alerts are off on this phone. Turn them on again.');push='off';render();}break;}
+  }}catch(err){console.error(err);toast(err&&err.message?err.message:'Something went wrong. Try again.');}finally{busy=false;}});
 
 start().catch(err=>{console.error(err);view='error';render();});
 </script>
