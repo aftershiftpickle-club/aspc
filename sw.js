@@ -9,13 +9,13 @@ self.addEventListener('push', e => {
     tag: d.tag || 'aspc',
     renotify: true,
     vibrate: [250, 120, 250],
-    data: { url: d.url || '/' }
+    data: { url: '/play.html' }
   }));
 });
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin).href;
+  const url = new URL('/play.html', self.location.origin).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     for (const c of list) {
       if (c.url.includes('/play.html') && 'focus' in c) { if (c.navigate) c.navigate(url); return c.focus(); }
