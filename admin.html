@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>ASPC Admin</title>
-<!-- Version: 23 Nov 2026 — collab play (two clubs): Collab mixed, Club vs club, Gauntlet + club scoreboard -->
+<!-- Version: 18 Dec 2026 — Finish session button (end, awards, publish in one place) -->
 
 <script>
 (function(){var t;try{t=localStorage.getItem('aspc-theme')}catch(e){}
@@ -269,6 +269,12 @@ html[data-theme="dark"] .selbar b{color:var(--accent-text);filter:brightness(.55
 .toast.show{opacity:1;transform:translate(-50%,0)}
 [hidden]{display:none!important}
 
+/* ---- finish session ---- */
+.fstat{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.55rem 0;border-top:1px solid var(--line);color:var(--ink);font-weight:600;font-size:.9rem}
+.frow{display:flex;align-items:center;gap:.6rem;padding:.5rem .6rem;border-radius:10px;background:var(--bg);border:1px solid var(--line);flex-wrap:wrap}
+.frow b{color:var(--ink)}
+.fwarn{background:var(--asc-bg);color:var(--asc);border-radius:10px;padding:.6rem .8rem;font-size:.84rem;font-weight:600;margin:.7rem 0}
+
 @media(max-width:900px){.rrow{grid-template-columns:1fr auto 1fr}.rrow>span:first-child,.rrow .acts{grid-column:1/-1}}
 @media(max-width:700px){.wr{grid-template-columns:minmax(0,1fr) 34px 48px 46px 148px}.hide-md{display:none!important}.qa button{min-width:26px}.logo{height:44px}}
 @media(max-width:520px){.pform{grid-template-columns:1fr}.row2{grid-template-columns:1fr}.hide-sm{display:none}.courts{grid-template-columns:1fr}
@@ -346,7 +352,7 @@ function fakeClient(DB){
     single(){this.one=true;return this}
     then(res){try{res({data:this.run(),error:null})}catch(e){res({data:null,error:e})}}
     run(){const T=DB[this.t]||(DB[this.t]=[]),ok=r=>this.f.every(f=>f(r));
-      if(this.op==='insert'){const out=this.rows.map(r=>{const x=clone(r);if(['sessions','courts','matches'].includes(this.t)&&x.id==null)x.id=nextId++;
+      if(this.op==='insert'){const out=this.rows.map(r=>{const x=clone(r);if(['sessions','courts','matches','awards'].includes(this.t)&&x.id==null)x.id=nextId++;
         if(this.t==='matches'&&!x.created_at)x.created_at=new Date().toISOString();T.push(x);return clone(x)});return this.one?out[0]:out;}
       if(this.op==='update'){const m=T.filter(ok);m.forEach(r=>Object.assign(r,clone(this.patch)));return clone(m)}
       if(this.op==='delete'){DB[this.t]=T.filter(r=>!ok(r));return []}
@@ -399,6 +405,7 @@ let autoFill=false,poolDiv='all',poolShow='all',poolQ='';
 let modal=null,pendingPhoto=null,removePhoto=false,newType='social';
 let sel=null,lockSel=null,ending=null,courtsPanel=false,ST={},lastPlan={};
 let saveState={s:'ok',t:Date.now()};
+let fin=null,commendN=0;   // Finish session: the open panel, and how many commendations this session has
 /* ops = actions in progress right now; epoch goes up whenever one starts or
    finishes. A background reload that overlaps an action is thrown away and
    retried, so half-finished changes never appear on screen.              */
@@ -561,13 +568,15 @@ async function loadAll(bg){
   return await loadSession(bg);
 }
 async function loadSession(bg){
-  if(!cur){roster={};courts=[];matches=[];return true;}
+  if(!cur){roster={};courts=[];matches=[];commendN=0;return true;}
   const e=epoch;
-  const [r,c,m]=await Promise.all([sb.from('session_players').select('*').eq('session_id',cur),
+  const [r,c,m,a]=await Promise.all([sb.from('session_players').select('*').eq('session_id',cur),
     sb.from('courts').select('*').eq('session_id',cur).order('id'),
-    sb.from('matches').select('*').eq('session_id',cur).order('created_at',{ascending:false})]);
+    sb.from('matches').select('*').eq('session_id',cur).order('created_at',{ascending:false}),
+    sb.from('awards').select('id').eq('session_id',cur).eq('kind','commend')]);
   if(bg&&(ops>0||e!==epoch))return false;
   roster=Object.fromEntries(need(r).map(x=>[x.player_id,x]));courts=need(c);matches=need(m);
+  commendN=a&&!a.error?(a.data||[]).length:0;
   backupLocal();return true;
 }
 
@@ -833,7 +842,7 @@ function loginView(){
     </form></div></div>`;
 }
 function sessBar(){
-  const s=curS();
+  const s=curS(),fl=finishLabel();
   const opts=sessions.map(x=>`<option value="${x.id}" ${x.id===cur?'selected':''}>${fmtDate(x.session_date)} · ${esc(x.label||'Session')}${x.session_type==='social'?' · Social':''}${x.status==='live'?' · LIVE':x.status==='ended'?' · ended':''}</option>`).join('');
   return `<div class="sessbar">
     ${sessions.length?`<select class="inp" data-act="pickSession" aria-label="Session">${opts}</select>`:''}
@@ -846,11 +855,12 @@ function sessBar(){
     ${tab==='rally'&&s?`<label class="mm">Matchmaking <select class="inp sm" data-act="mode">${Object.entries(MODES).map(([k,[l]])=>`<option value="${k}" ${mode()===k?'selected':''}>${l}</option>`).join('')}</select></label>
       <label class="chk" title="Free courts fill by themselves — lined-up prep matches first, then the suggested four"><input type="checkbox" data-act="autoFill" ${autoFill?'checked':''}>Auto-assign</label>
       <button class="btn quiet sm" data-act="courtsPanel" aria-pressed="${courtsPanel}">⚙ Courts</button>`:''}
-    ${s&&s.status!=='live'?`<button class="btn sm" data-act="goLive">▶ Go live</button>`:''}
-    ${s&&s.status!=='ended'?`<button class="btn danger sm" data-act="endSession">🏁 End session</button>`:''}
+    ${s&&s.status!=='live'&&s.status!=='ended'?`<button class="btn sm" data-act="goLive">▶ Go live</button>`:''}
+    ${s&&fl?`<button class="btn sm" data-act="finish" title="End the session, approve awards and publish — step by step">${fl}</button>`:''}
+    ${s&&s.status!=='ended'?`<button class="btn danger sm" data-act="endSession" title="Only ends the session — no awards, no publishing">End only</button>`:''}
     ${s&&isSocial()?`<span class="chip plain" title="Social play results are saved for organisers only and never shown on the website">Admin only</span>`:''}${s&&!isSocial()?(s.published
       ?`<span class="chip pub">✓ On website</span><button class="btn quiet sm" data-act="unpublish">Unpublish</button>`
-      :`<span class="chip draft">Draft</span><button class="btn sm" data-act="publish">📣 Publish</button>`):''}
+      :`<span class="chip draft">Draft</span><button class="btn quiet sm" data-act="publish">📣 Publish</button>`):''}
     ${s?`<button class="btn danger sm" data-act="delSession" title="Delete this session for good">🗑 Delete</button>`:''}</div>
     ${tab==='rally'&&s&&courtsPanel?courtsPanelView():''}`;
 }
@@ -1402,10 +1412,201 @@ async function poolToggle(id,on){
   render();
 }
 
+/* ================= FINISH SESSION =================
+   One button at the end of the night, in three short steps:
+   1. End session — the database adds a Pass ball for everyone marked
+      Arrived and sends the "Session ended" alert.
+   2. Awards — one commendation per player, worked out from tonight's games
+      (same rules as the Awards tab in the player portal), plus optional
+      special recognitions from the organisers.
+   3. Publish — open play only: results go on the website, the podium opens
+      in the app and the #1 in each division gets a free session (given by
+      the database). Social play skips this step.
+   Close it any time: the button comes back as "Continue finishing".      */
+const COMMENDS=[
+  ['welcome','👋','Welcome to the Court','Your first night with Aftershift. Welcome!'],
+  ['unbeaten','🏆','Unbeaten','Perfect night. Nobody could stop you.'],
+  ['onfire','🔥','On Fire','Hot streak, hard to stop.'],
+  ['comeback','↩️','Comeback','Slow start, strong night.'],
+  ['dominator','💪','Dominator','Won big, game after game.'],
+  ['closer','🧊','Closer',"Ice cold when it's tight."],
+  ['strong','🏁','Strong Finish','Saved the best for last.'],
+  ['bounce','⤴️','Bounce Back','Down, but never out.'],
+  ['wall','🧱','Wall','Hard to get a point past you.'],
+  ['fighter','⚔️','Fighter','Made every point count.'],
+  ['connector','🔗','Connector','Teamed up with everyone.'],
+  ['grinder','⚙️','Grinder','Always ready for one more.'],
+  ['clocked','⏰','Clocked In','First on court, after shift.'],
+  ['heart','❤️','Heart of the Court','Showed up and gave it everything.']];
+const COM=Object.fromEntries(COMMENDS.map(c=>[c[0],c]));
+const daysAgoISO=n=>{const t=new Date(Date.now()-n*864e5);return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;};
+/* the button text in the session bar ('' = no button) */
+function finishLabel(){const s=curS();if(!s)return '';
+  if(s.status!=='ended')return '🏁 Finish session';
+  if(s.session_date>=daysAgoISO(3)&&(!commendN||(s.session_type!=='social'&&!s.published)))return '🏁 Continue finishing';
+  return '';}
+const arrivedIds=()=>Object.values(roster).filter(e=>e.status!=='expected').map(e=>e.player_id);
+/* each player's night, in the order the games were played */
+function finStats(){
+  const st={},mk=id=>st[id]||(st[id]={id,div:null,seq:[],pset:new Set(),w:0,l:0,diff:0,against:0,arrived:null});
+  Object.values(roster).filter(x=>x.status!=='expected').forEach(x=>{mk(x.player_id).arrived=x.arrived_at;});
+  [...matches].sort((a,b)=>ms(a.created_at)-ms(b.created_at)).forEach(m=>{
+    [[m.team1,m.score1,m.score2],[m.team2,m.score2,m.score1]].forEach(([team,f,ag])=>{(team||[]).forEach(p=>{
+      const x=mk(p);x.div=x.div||(m.division||'regular');const won=f>ag;x.seq.push({won,m:f-ag});won?x.w++:x.l++;x.diff+=f-ag;x.against+=ag;
+      (team||[]).forEach(q=>{if(q!==p)x.pset.add(q);});});});});
+  Object.values(st).forEach(x=>{const s=x.seq;x.gp=s.length;let best=0,run=0;s.forEach(g=>{run=g.won?run+1:0;best=Math.max(best,run);});x.streak=best;
+    let i=0;while(i<s.length&&!s[i].won)i++;x.startL=i;x.winsAfter=s.slice(i).filter(g=>g.won).length;
+    let j=s.length-1,k=0;while(j>=0&&s[j].won){k++;j--;}x.lastW=k;
+    x.closeW=s.filter(g=>g.won&&g.m<=2).length;
+    x.fighter=x.l>0&&s.every(g=>g.won||-g.m<=3);
+    x.bounce=x.l>=2&&s.every((g,ix)=>g.won||(s[ix+1]&&s[ix+1].won));
+    x.avgA=x.gp?Math.round(x.against/x.gp*10)/10:0;x.partners=x.pset.size;});
+  return st;
+}
+function finDetail(code,x){if(!x)return '';const r=`${x.w}–${x.l}`,g=n=>n===1?'':'s';
+  switch(code){
+    case 'welcome':return x.gp?`Played ${x.gp} game${g(x.gp)} and won ${x.w} on their first night.`:'Checked in for their first night with Aftershift.';
+    case 'unbeaten':return `Won all ${x.gp} games of the night.`;
+    case 'onfire':return `Won ${x.streak} in a row and finished ${r}.`;
+    case 'comeback':return `Lost the first ${x.startL}, then won ${x.winsAfter} of the last ${x.gp-x.startL}.`;
+    case 'dominator':return `${x.diff>0?'+':''}${x.diff} points across ${x.gp} games, ${r}.`;
+    case 'closer':return `Won ${x.closeW} game${g(x.closeW)} by 2 points or less.`;
+    case 'strong':return `Won the last ${x.lastW} games of the night.`;
+    case 'bounce':return `Won straight after every loss, ${r} on the night.`;
+    case 'wall':return `Gave away just ${x.avgA} points per game.`;
+    case 'fighter':return `Every loss was by 3 points or fewer, ${r} on the night.`;
+    case 'connector':return `Played with ${x.partners} different partners.`;
+    case 'grinder':return `Played ${x.gp} games, more than anyone.`;
+    case 'clocked':return x.arrived?`First to check in, at ${fmtTime(x.arrived)}.`:'First to check in tonight.';
+    default:return x.gp?`Played ${x.gp} game${g(x.gp)}, ${r} on the night.`:'Showed up for the night.';}}
+/* works out tonight's commendations (nothing is saved until you approve) */
+async function finDraft(){
+  const s=curS(),st=finStats(),ids=Object.keys(st);fin.st=st;
+  if(!ids.length)return [];
+  /* who played before tonight (for "Welcome to the Court") */
+  let before=[];
+  if(demo)before=need(await sb.from('matches').select('*')).filter(m=>m.session_date<s.session_date);
+  else{let from=0;for(;;){const r=need(await sb.from('matches').select('team1,team2').lt('session_date',s.session_date).order('id').range(from,from+999));
+    before=before.concat(r);if(r.length<1000)break;from+=1000;}}
+  const vets=new Set(before.flatMap(m=>[...(m.team1||[]),...(m.team2||[])]));
+  /* their last 2 commendations (never repeat those) */
+  const prev=need(await sb.from('awards').select('player_id,code,session_id,created_at').eq('kind','commend').in('player_id',ids).neq('session_id',cur).order('created_at',{ascending:false}));
+  const last2={};prev.forEach(a=>{const l=last2[a.player_id]=last2[a.player_id]||[];if(l.length<2)l.push(a.code);});
+  /* one-per-night awards, worked out per division */
+  const nm=id=>P(id).name,uniq={},give=(id,c)=>{if(id)(uniq[id]=uniq[id]||[]).push(c);};
+  const best=(list,score)=>{let b=null;list.forEach(x=>{const v=score(x);if(v==null)return;
+    if(!b||v>b.v||(v===b.v&&String(nm(x.id)).localeCompare(nm(b.x.id))<0))b={x,v};});return b&&b.x.id;};
+  const grp={};ids.forEach(id=>{const x=st[id];if(x.gp)(grp[x.div]=grp[x.div]||[]).push(x);});
+  Object.values(grp).forEach(g=>{
+    give(best(g,x=>x.diff>0?x.diff*1000+x.w:null),'dominator');
+    give(best(g,x=>x.gp>=3?-x.avgA:null),'wall');
+    give(best(g,x=>x.partners>=2?x.partners:null),'connector');
+    give(best(g,x=>x.gp),'grinder');
+    const mxs=Math.max(...g.map(x=>x.streak)),mxc=Math.max(...g.map(x=>x.closeW));
+    g.forEach(x=>{x.topStreak=x.streak>=3&&x.streak===mxs;x.topClose=x.closeW>=2&&x.closeW===mxc;});});
+  give(best(ids.map(i=>st[i]).filter(x=>x.arrived),x=>-ms(x.arrived)),'clocked');
+  const ok={welcome:x=>!vets.has(x.id),unbeaten:x=>x.gp>=3&&x.l===0,onfire:x=>!!x.topStreak,
+    comeback:x=>x.startL>=2&&x.winsAfter>(x.gp-x.startL)/2,closer:x=>!!x.topClose,strong:x=>x.lastW>=2,
+    bounce:x=>x.bounce,fighter:x=>x.fighter,heart:()=>true};
+  const elig=(c,x)=>['dominator','wall','connector','grinder','clocked'].includes(c)?(uniq[x.id]||[]).includes(c):ok[c](x);
+  return ids.map(id=>{const x=st[id],avoid=last2[id]||[];
+    const code=COMMENDS.map(c=>c[0]).find(c=>elig(c,x)&&(c==='heart'||!avoid.includes(c)))||'heart';
+    return {player_id:id,code,division:x.div||'',detail:finDetail(code,x)};})
+    .sort((a,b)=>String(nm(a.player_id)).localeCompare(nm(b.player_id)));
+}
+/* tonight's #1 in a division: best win %, then longest win streak, then point difference. Organisers aren't ranked. */
+function finTop(div){const st={};
+  [...matches].filter(m=>m.division===div).sort((a,b)=>ms(a.created_at)-ms(b.created_at)).forEach(m=>{const aw=m.score1>m.score2,df=m.score1-m.score2;
+    const add=(id,won,d)=>{const x=st[id]||(st[id]={id,w:0,l:0,d:0,run:0,best:0});won?x.w++:x.l++;x.d+=d;x.run=won?x.run+1:0;x.best=Math.max(x.best,x.run);};
+    (m.team1||[]).forEach(id=>add(id,aw,df));(m.team2||[]).forEach(id=>add(id,!aw,-df));});
+  return Object.values(st).filter(x=>!P(x.id).organiser)
+    .sort((a,b)=>b.w/(b.w+b.l)-a.w/(a.w+a.l)||b.best-a.best||b.d-a.d||P(a.id).name.localeCompare(P(b.id).name))[0]||null;}
+async function finLoadGiven(){try{fin.given=need(await sb.from('awards').select('id,player_id,title,icon,note').eq('session_id',cur).eq('kind','recog'));}catch(e){fin.given=[];}}
+async function finToAwards(){fin.step=2;fin.approved=commendN>0;if(!fin.approved&&!fin.draft)fin.draft=await finDraft();}
+function finAfterAwards(){fin.step=isSocial()||curS().published?4:3;}
+async function openFinish(){
+  const s=curS();if(!s)return;
+  fin={step:1,pay:[],recogs:[],given:[],draft:null,st:{},approved:commendN>0,rec:{player:'',code:'',title:'',note:''}};
+  try{fin.pay=need(await sb.from('session_payments').select('player_id,paid').eq('session_id',cur))||[];}catch(e){}
+  try{const r=need(await sb.from('award_settings').select('recognitions').eq('id',1));fin.recogs=((r&&r[0])||{}).recognitions||[];}catch(e){}
+  await finLoadGiven();
+  if(s.status!=='ended')fin.step=1;
+  else if(!commendN)await finToAwards();
+  else if(!isSocial()&&!s.published)fin.step=3;
+  else fin.step=4;
+  drawFinish();
+}
+function finReadRec(){if(!fin)return;const v=id=>{const e=$(id);return e?e.value:null;},R=fin.rec;
+  const p=v('#frp');if(p!=null)R.player=p;const c=v('#frc');if(c!=null)R.code=c;
+  const t=v('#frt');if(t!=null)R.title=t;const n=v('#frn');if(n!=null)R.note=n;}
+function drawFinish(){
+  const s=curS(),soc=isSocial(),total=soc?2:3,step=fin.step;
+  const box=$('#modalRoot .modal'),keep=modal==='finish'&&box?box.scrollTop:0;
+  const head=t=>`<div class="flabel" style="margin-bottom:.3rem">${step<4?`Step ${step} of ${total} · `:''}Finish session</div><h2>${t}</h2>`;
+  const row=(l,v)=>`<div class="fstat"><span>${l}</span><span>${v}</span></div>`;
+  let body;
+  if(step===1){
+    const arr=arrivedIds(),live=courts.filter(c=>!isPrep(c)&&filled(c));
+    const unpaid=arr.filter(id=>!P(id).organiser&&!fin.pay.some(p=>p.player_id===id&&p.paid));
+    const few=unpaid.slice(0,4).map(id=>esc(P(id).name)).join(', ')+(unpaid.length>4?` and ${unpaid.length-4} more`:'');
+    body=head("End tonight's session")+`<p>Check the numbers, then end. Nothing goes on the website yet.</p>
+      ${row('Players arrived',`<b>${arr.length}</b>`)}${row('Games recorded',`<b>${matches.length}</b>`)}
+      ${row('Courts with players on them',live.length?`<span class="chip rival">${live.length}</span>`:'<span class="chip pub">0</span>')}
+      ${row('Not paid yet <span class="dim" style="font-size:.78rem">(organisers not counted)</span>',unpaid.length?`<span class="chip draft">${unpaid.length}</span>`:'<span class="chip pub">0</span>')}
+      ${row('Aftershift Pass',`<b>+1 ball each</b>`)}
+      ${live.length?`<div class="fwarn">${live.map(c=>esc(c.label)).join(', ')} still ${live.length===1?'has':'have'} players on it. Close this and tap <b>End match</b> there first, so that game counts.</div>`:''}
+      ${unpaid.length?`<div class="fwarn" style="background:var(--soft);color:var(--ink)">Not paid yet: ${few}. Just a reminder — you can still mark payments later in the player portal.</div>`:''}
+      <div class="mrow" style="margin-top:1rem"><button class="btn quiet" data-act="closeModal">Cancel</button><span class="grow"></span><button class="btn" data-act="fsEnd">${live.length?'End anyway':'End session'}</button></div>`;
+  }
+  else if(step===2){
+    let top;
+    if(fin.approved)top=`<div class="fwarn" style="background:var(--next);color:var(--ink)">✓ ${commendN} commendation${commendN===1?'':'s'} approved — players can see them in the app. To change one, use Awards in the player portal.</div>`;
+    else if(!fin.draft||!fin.draft.length)top='<p class="dim">Nobody checked in or played, so there are no commendations tonight.</p>';
+    else top=`<p>One for everyone who came, organisers included, chosen from tonight's games. Change any with its menu, then approve. Players only see them after you approve.</p>
+      <div style="display:grid;gap:.35rem">${fin.draft.map((r,i)=>{const p=P(r.player_id);return `<div class="frow">${av(r.player_id,32)}
+        <div style="flex:1 1 140px;min-width:0"><b>${esc(p.name)}</b>${p.organiser?' <span class="chip org">/O</span>':''}<div class="dim" style="font-size:.78rem">${esc(r.detail)}</div></div>
+        <select class="inp sm" data-fa="${i}" aria-label="Commendation for ${esc(p.name)}">${COMMENDS.map(c=>`<option value="${c[0]}" ${r.code===c[0]?'selected':''}>${c[1]} ${esc(c[2])}</option>`).join('')}</select></div>`;}).join('')}</div>`;
+    const people=[...new Set(arrivedIds().concat(matches.flatMap(m=>[...(m.team1||[]),...(m.team2||[])])))]
+      .filter(id=>players[id]).sort((a,b)=>P(a).name.localeCompare(P(b).name));
+    const R=fin.rec;if(!R.player&&people[0])R.player=people[0];
+    const recog=`<div class="flabel" style="margin:1.3rem 0 .3rem">Special recognition (optional)</div>
+      <p class="dim" style="font-size:.8rem;margin:0 0 .6rem">Give as many as you like. Players see these straight away.</p>
+      <div class="row2"><div class="field"><label for="frp">Player</label><select class="inp" id="frp">${people.map(id=>`<option value="${esc(id)}" ${R.player===id?'selected':''}>${esc(P(id).name)}</option>`).join('')||'<option value="">Nobody yet</option>'}</select></div>
+      <div class="field"><label for="frc">Recognition</label><select class="inp" id="frc"><option value="">Choose…</option>${fin.recogs.map(r=>`<option value="${esc(r.code)}" ${R.code===r.code?'selected':''}>${esc(r.icon||'')} ${esc(r.title)}</option>`).join('')}<option value="custom" ${R.code==='custom'?'selected':''}>✏️ Write my own</option></select></div></div>
+      ${R.code==='custom'?`<div class="field"><label for="frt">Name of the recognition</label><input class="inp" id="frt" value="${esc(R.title)}" placeholder="e.g. Clutch Player"></div>`:''}
+      <div class="field"><label for="frn">Short note (optional)</label><input class="inp" id="frn" value="${esc(R.note)}" placeholder="e.g. The whole court was cheering"></div>
+      <button class="btn quiet sm" data-act="fsGive">+ Give recognition</button>
+      ${fin.given.length?`<div style="display:grid;gap:.35rem;margin-top:.7rem">${fin.given.map(a=>`<div class="frow">${av(a.player_id,28)}<b style="flex:1;min-width:0">${esc(P(a.player_id).name)}</b><span class="chip social">${esc(a.icon||'')} ${esc(a.title)}</span><button class="icon-btn" data-act="fsRmRec" data-id="${a.id}" aria-label="Remove ${esc(a.title)}">✕</button></div>`).join('')}</div>`:''}`;
+    const can=!fin.approved&&fin.draft&&fin.draft.length;
+    body=head('Awards')+top+recog+`<div class="mrow" style="margin-top:1.2rem">${can?'<button class="btn quiet" data-act="fsSkip" title="You can approve them later in the player portal">Skip for now</button>':''}<span class="grow"></span>
+      ${can?'<button class="btn" data-act="fsApprove">✓ Approve all</button>':'<button class="btn" data-act="fsSkip">Next</button>'}</div>`;
+  }
+  else if(step===3){
+    const top=g=>{const x=finTop(g);return row(`${DIVS[g]} #1`,x?`<span><b>${esc(P(x.id).name)}</b> <span class="chip pub">Free session</span></span>`:'<span class="dim">No games</span>');};
+    body=head('Publish results')+`<p>Publishing puts tonight's results on the website and opens the podium in the app. The #1 in each division gets a free session automatically.</p>
+      ${top('regular')}${top('ascend')}
+      <p class="dim" style="font-size:.8rem;margin:.6rem 0 0">#1 = best win %, then longest win streak, then point difference. Organisers aren't ranked. Check the scores in Results first if you're not sure.</p>
+      <div class="mrow" style="margin-top:1rem"><button class="btn quiet" data-act="fsResults">Check results first</button><span class="grow"></span><button class="btn" data-act="fsPublish">📣 Publish</button></div>`;
+  }
+  else{
+    const n=arrivedIds().length,ok=t=>`<div class="fstat"><span>${t}</span><span class="chip pub">✓</span></div>`,todo=t=>`<div class="fstat"><span>${t}</span><span class="chip draft">To do</span></div>`;
+    const left=!commendN||(!soc&&!s.published);
+    body=head(left?'Nearly done':'All done')+`<p>Here's tonight at a glance.</p>
+      ${ok('Session ended · "Session ended" alert sent')}${ok(`Pass ball added for ${n} player${n===1?'':'s'}`)}
+      ${commendN?ok(`${commendN} commendation${commendN===1?'':'s'} approved`):todo('Commendations not approved yet')}
+      ${fin.given.length?ok(`${fin.given.length} special recognition${fin.given.length===1?'':'s'} given`):''}
+      ${soc?ok('Podium open in the app'):s.published?ok('Results published · podium open · #1s got a free session'):todo('Results not published yet')}
+      ${left?'<p class="dim" style="font-size:.82rem;margin:.8rem 0 0">Tap 🏁 Continue finishing any time to do the rest.</p>':''}
+      <div class="mrow" style="margin-top:1rem"><span class="grow"></span><button class="btn quiet" data-act="fsResults">See results</button><button class="btn" data-act="closeModal">Close</button></div>`;
+  }
+  openModal('finish',body);
+  if(keep){const b=$('#modalRoot .modal');if(b)b.scrollTop=keep;}
+}
+
 /* ================= EVENTS ================= */
 /* actions that only change what's on screen — no "Saving…" for these */
 const VIEW_ONLY=new Set(['wzType','wzBack','wzNext','wzMode','wzPick','wzCopy','theme','tab','closeModal','newSession','nType','courtsPanel','openCourts','slot','wait','selCancel','end','cancelEnd',
-  'editRes','poolDiv','poolShow','newPlayer','editPlayer','rmPhoto','exportCSV','exportJSON','dlLocalCSV','dlLocalJSON','reload','retry','lockType']);
+  'editRes','poolDiv','poolShow','newPlayer','editPlayer','rmPhoto','exportCSV','exportJSON','dlLocalCSV','dlLocalJSON','reload','retry','lockType','finish','fsSkip','fsResults']);
 async function act(d,el,e){
   const q=d.id&&players[d.id]?queueOf(groupOf(d.id)):[],i=q.indexOf(d.id);
   const court=()=>courtById(d.id);
@@ -1420,7 +1621,7 @@ async function act(d,el,e){
     case 'tab': tab=d.tab;sel=null;lockSel=null;if(tab==='stats')await loadStats();render();scrollTo(0,0);break;
     case 'statsCSV': statsCSV();break;
     case 'signout': await sb.auth.signOut();if(channel){sb.removeChannel(channel);channel=null;}user=null;render();break;
-    case 'closeModal': if(e.target===el||el.tagName==='BUTTON')closeModal();break;
+    case 'closeModal': if(e.target===el||el.tagName==='BUTTON'){const was=modal;closeModal();if(was==='finish'){fin=null;render();}}break;
     case 'newSession': openWizard();break;
     /* start-a-session wizard */
     case 'wzType': wz.date=$('#wzDate').value||wz.date;wz.label=$('#wzLabel').value.trim();wz.type=d.v;wz.step=2;drawWizard();break;
@@ -1444,6 +1645,36 @@ async function act(d,el,e){
       need(await sb.from('sessions').update({status:'ended'}).eq('id',cur));await loadAll();
       exportCSV();tab='results';render();scrollTo(0,0);
       toast(isSocial()?'Session ended — results downloaded and saved for organisers only':'Session ended — results downloaded. Check the scores, then tap 📣 Publish');break;
+    /* ---- finish session ---- */
+    case 'finish': sel=null;lockSel=null;await openFinish();break;
+    case 'fsEnd': {const busyC=courts.filter(c=>!isPrep(c)&&filled(c));
+      if(busyC.length&&!confirm(`${busyC.map(c=>c.label).join(', ')} still ${busyC.length===1?'has':'have'} players on it. Any game there is not saved. End the session anyway?`))break;
+      need(await sb.from('sessions').update({status:'ended'}).eq('id',cur));await loadAll();
+      exportCSV();await finToAwards();drawFinish();toast('Session ended — Pass balls added and results downloaded');break;}
+    case 'fsApprove': {if(!fin||!fin.draft||!fin.draft.length)break;finReadRec();
+      const ex=need(await sb.from('awards').select('id').eq('session_id',cur).eq('kind','commend'));
+      if(ex.length){commendN=ex.length;fin.approved=true;finAfterAwards();drawFinish();toast('These were already approved in the player portal');break;}
+      const rows=fin.draft.map(r=>{const c=COM[r.code];return {session_id:cur,player_id:r.player_id,kind:'commend',code:r.code,icon:c[1],title:c[2],meaning:c[3],
+        detail:r.detail,division:r.division,approved:true,created_by:user.email};});
+      need(await sb.from('awards').insert(rows));commendN=rows.length;fin.approved=true;
+      finAfterAwards();drawFinish();toast('Approved — players can see their commendations');break;}
+    case 'fsSkip': finReadRec();finAfterAwards();drawFinish();break;
+    case 'fsGive': {finReadRec();const R=fin.rec;
+      if(!R.player){toast('Pick a player first',true);break;}
+      let r=fin.recogs.find(x=>x.code===R.code);
+      if(R.code==='custom'){if(!R.title.trim()){toast('Type a name for the recognition',true);break;}r={code:'custom',icon:'⭐',title:R.title.trim(),meaning:''};}
+      if(!r){toast('Pick a recognition first',true);break;}
+      need(await sb.from('awards').insert({session_id:cur,player_id:R.player,kind:'recog',code:r.code,icon:r.icon||'⭐',title:r.title,meaning:r.meaning||null,
+        note:R.note.trim()||null,approved:true,created_by:user.email}));
+      const who=P(R.player).name;fin.rec={player:R.player,code:'',title:'',note:''};await finLoadGiven();drawFinish();
+      toast(`${r.title} given to ${who.split(' ')[0]}`);break;}
+    case 'fsRmRec': {finReadRec();const a=fin.given.find(x=>String(x.id)===String(d.id));if(!a)break;
+      if(!confirm(`Remove "${a.title}" from ${P(a.player_id).name}?`))break;
+      need(await sb.from('awards').delete().eq('id',a.id));await finLoadGiven();drawFinish();toast('Removed');break;}
+    case 'fsPublish':
+      need(await sb.from('sessions').update({published:true}).eq('id',cur));await loadAll();
+      fin.step=4;drawFinish();toast('Published ✓ — the podium is open in the app');break;
+    case 'fsResults': closeModal();fin=null;tab='results';render();scrollTo(0,0);break;
     /* delete a session for good (test sessions etc.) — its courts, check-ins and games go with it */
     case 'delSession': {const s=curS();if(!s)break;const n=matches.length,id=s.id;
       if(!confirm(`Delete "${s.label||'Session'}" (${fmtDate(s.session_date)})?${n?` Its ${n} recorded game${n===1?'':'s'} will be deleted too and disappear from the website.`:''} This cannot be undone.`))break;
@@ -1547,11 +1778,17 @@ document.addEventListener('click',async e=>{
   const writes=!VIEW_ONLY.has(el.dataset.act)||(el.dataset.act==='slot'||el.dataset.act==='wait')&&(sel||lockSel);
   busy=true;ops++;epoch++;if(writes)setSave('saving');
   try{await act(el.dataset,el,e);if(writes){setSave('ok');backupLocal();}}
-  catch(err){fail(err);sel=null;lockSel=null;await loadSession().catch(()=>{});render();}
+  catch(err){fail(err);sel=null;lockSel=null;await loadSession().catch(()=>{});if(modal==='finish'&&fin)drawFinish();else render();}
   finally{busy=false;ops--;epoch++;}
 });
 document.addEventListener('change',async e=>{
   const t=e.target,a=t.dataset.act;
+  /* finish session: changing a commendation or the recognition type */
+  if(fin&&modal==='finish'){
+    if(t.dataset.fa!=null){const r=fin.draft&&fin.draft[Number(t.dataset.fa)];
+      if(r){r.code=t.value;r.detail=finDetail(r.code,fin.st[r.player_id]);}finReadRec();drawFinish();return;}
+    if(t.id==='frc'){finReadRec();drawFinish();return;}
+  }
   const writes=['poolToggle','mode','courtActive','setArr','tvCourts'].includes(a);
   if(writes)setSave('saving');
   ops++;epoch++;
@@ -1576,9 +1813,10 @@ document.addEventListener('change',async e=>{
   }catch(err){fail(err);await loadSession().catch(()=>{});render();}
   finally{ops--;epoch++;}
 });
-document.addEventListener('input',e=>{if(e.target.id==='poolQ'){poolQ=e.target.value;$('#poolGrid').innerHTML=poolGrid();}});
+document.addEventListener('input',e=>{if(e.target.id==='poolQ'){poolQ=e.target.value;$('#poolGrid').innerHTML=poolGrid();}
+  if(fin&&modal==='finish'&&['frp','frt','frn'].includes(e.target.id))finReadRec();});
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(modal)closeModal();else if(ending!=null){ending=null;render();}else if(sel||lockSel){sel=null;lockSel=null;render();}}
+  if(e.key==='Escape'){if(modal){const was=modal;closeModal();if(was==='finish'){fin=null;render();}}else if(ending!=null){ending=null;render();}else if(sel||lockSel){sel=null;lockSel=null;render();}}
   if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('score-in')){e.preventDefault();const b=e.target.closest('.acourt').querySelector('[data-act="saveEnd"]');if(b)b.click();}
   if(e.key==='Enter'&&modal==='edit'){e.preventDefault();$('[data-act="saveEdit"]').click();}
 });
