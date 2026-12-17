@@ -59,6 +59,11 @@ select:focus,input:focus{outline:0;border-color:var(--lime)}
 .cardset{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;background:#FAFAF8}
 .rwrow{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
 .rwrow .f{margin-bottom:8px}
+.rchips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.rchip{border:1.5px solid #C4C1BA;background:#fff;border-radius:12px;padding:9px 12px;font:800 14px var(--sans);color:var(--ink);cursor:pointer;min-height:44px}
+.rchip.on{background:#EEF2D6;border-color:var(--lime);color:var(--ok)}
+.awpill{display:inline-flex;align-items:center;gap:6px;background:#FFF3DC;color:#633806;border-radius:999px;padding:4px 12px;font-weight:800;font-size:14px}
+.recpill{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#C2D437;border-radius:999px;padding:4px 12px;font-weight:800;font-size:14px}
 .modal{position:fixed;inset:0;background:rgba(36,33,28,.55);z-index:55;display:grid;place-items:center;padding:20px}
 .modal .box{max-width:440px;width:100%;margin:0}
 .big{position:fixed;inset:0;background:#fff;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center}
@@ -87,10 +92,30 @@ const METHODS=[['none','Not paid'],['cash','Cash'],['ziina','Ziina'],['bank','Ba
 const MNAME={cash:'Cash',ziina:'Ziina',bank:'Bank transfer',pass:'Free pass'};
 const KINDS=[['free','Free session'],['half','½ off a session'],['custom','Other (type below)']];
 const DEF_LABEL={free:'Free session',half:'½ off a session',custom:''};
+const DIVN={regular:'Regular',ascend:'Ascend',social:'Social'};
+/* COMMENDATIONS: [code, icon, title, meaning line] — in priority order (first that fits wins) */
+const COMMENDS=[
+  ['welcome','👋','Welcome to the Court','Your first night with Aftershift. Welcome!'],
+  ['unbeaten','🏆','Unbeaten','Perfect night. Nobody could stop you.'],
+  ['onfire','🔥','On Fire','Hot streak, hard to stop.'],
+  ['comeback','↩️','Comeback','Slow start, strong night.'],
+  ['dominator','💪','Dominator','Won big, game after game.'],
+  ['closer','🧊','Closer',"Ice cold when it's tight."],
+  ['strong','🏁','Strong Finish','Saved the best for last.'],
+  ['bounce','⤴️','Bounce Back','Down, but never out.'],
+  ['wall','🧱','Wall','Hard to get a point past you.'],
+  ['fighter','⚔️','Fighter','Made every point count.'],
+  ['connector','🔗','Connector','Teamed up with everyone.'],
+  ['grinder','⚙️','Grinder','Always ready for one more.'],
+  ['clocked','⏰','Clocked In','First on court, after shift.'],
+  ['heart','❤️','Heart of the Court','Showed up and gave it everything.']];
+const COM=Object.fromEntries(COMMENDS.map(c=>[c[0],c]));
 
 let user=null,sessions=[],cur=null,portal=null,settings={},adminSet={},roster=[],pay={},rewards={},tab='qr',orgDraft=null,big=false,editSheet=false;
 let access=null,accQ='',accF='pin',ask=null;
 let passData=null,passQ='',cardsDraft=null,give=null;
+let awRows=null,awSP=[],awM=[],awP={},awDraft=null,awStats=null,recogs=[],recEdit=null;
+let rec={player:'',code:'',title:'',mean:'',note:''};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const need=r=>{if(r.error)throw r.error;return r.data;};
@@ -108,9 +133,9 @@ function leftText(){const m=Math.max(0,Math.round((new Date(portal.expires_at)-D
 const merged=()=>({...settings,...((portal&&portal.overrides)||{})});
 const isLocked=p=>!!(p.locked_until&&new Date(p.locked_until)>new Date());
 const firstName=n=>String(n||'this player').split(' ')[0];
-/* "AED 30" → "AED 15" */
 function halfRate(s){if(!s)return null;const m=String(s).match(/\d+(?:\.\d+)?/);return m?String(s).replace(m[0],String(Math.round(Number(m[0])/2*100)/100)):String(s)+' (½ off)';}
 const avHTML=p=>`<span class="av" style="${p.photo_url?`background-image:url('${esc(p.photo_url)}')`:''}">${p.photo_url?'':esc(String(p.name||'?').slice(0,2).toUpperCase())}</span>`;
+async function fetchAll(build){let out=[],from=0;for(;;){const rows=need(await build().range(from,from+999));out=out.concat(rows);if(rows.length<1000)return out;from+=1000;}}
 
 /* ---------- data ---------- */
 async function loadAll(){
@@ -144,6 +169,83 @@ async function loadPass(){
   const [o,s]=await Promise.all([sb.rpc('admin_pass_overview'),sb.from('pass_settings').select('cards').eq('id',1).maybeSingle()]);
   passData={players:need(o)||[],cards:((need(s)||{}).cards)||[[]]};cardsDraft=null;
 }
+async function loadAwards(){
+  const [ex,st,sp,mt]=await Promise.all([
+    sb.from('awards').select('*').eq('session_id',cur).order('id'),
+    sb.from('award_settings').select('recognitions').eq('id',1).maybeSingle(),
+    sb.from('session_players').select('player_id,status,arrived_at').eq('session_id',cur),
+    sb.from('matches').select('id,division,game,team1,team2,score1,score2,created_at').eq('session_id',cur)]);
+  awRows=need(ex);recogs=((need(st)||{}).recognitions)||[];awSP=need(sp);awM=need(mt);awDraft=null;recEdit=null;
+  const ids=[...new Set(awSP.map(x=>x.player_id).concat(awM.flatMap(m=>[...(m.team1||[]),...(m.team2||[])])))];
+  awP={};if(ids.length)need(await sb.from('players').select('id,name,photo_url,division,organiser').in('id',ids)).forEach(p=>awP[p.id]=p);
+  awStats=computeStats();
+}
+
+/* ---------- commendations: work out who gets what ---------- */
+const nameOf=id=>(awP[id]||{}).name||id;
+function computeStats(){
+  const st={},games=awM.slice().sort((a,b)=>(a.game||0)-(b.game||0)||new Date(a.created_at)-new Date(b.created_at));
+  const mk=id=>st[id]||(st[id]={id,div:null,seq:[],pset:new Set(),w:0,l:0,diff:0,against:0,arrived:null});
+  awSP.filter(x=>x.status!=='expected').forEach(x=>{mk(x.player_id).arrived=x.arrived_at;});
+  games.forEach(m=>{[[m.team1,m.score1,m.score2],[m.team2,m.score2,m.score1]].forEach(([team,f,a])=>{(team||[]).forEach(p=>{
+    const x=mk(p);x.div=x.div||(m.division||'regular');const won=f>a;x.seq.push({won,m:f-a});won?x.w++:x.l++;x.diff+=f-a;x.against+=a;
+    (team||[]).forEach(q=>{if(q!==p)x.pset.add(q);});});});});
+  Object.values(st).forEach(x=>{const s=x.seq;x.gp=s.length;let best=0,run=0;s.forEach(g=>{run=g.won?run+1:0;best=Math.max(best,run);});x.streak=best;
+    let i=0;while(i<s.length&&!s[i].won)i++;x.startL=i;x.winsAfter=s.slice(i).filter(g=>g.won).length;
+    let j=s.length-1,k=0;while(j>=0&&s[j].won){k++;j--;}x.lastW=k;
+    x.closeW=s.filter(g=>g.won&&g.m<=2).length;
+    x.fighter=x.l>0&&s.every(g=>g.won||-g.m<=3);
+    x.bounce=x.l>=2&&s.every((g,ix)=>g.won||(s[ix+1]&&s[ix+1].won));
+    x.avgA=x.gp?Math.round(x.against/x.gp*10)/10:0;x.partners=x.pset.size;});
+  return st;
+}
+function detailFor(code,x){if(!x)return '';const r=`${x.w}–${x.l}`,g=n=>n===1?'':'s';
+  switch(code){
+    case 'welcome':return x.gp?`Played ${x.gp} game${g(x.gp)} and won ${x.w} on their first night.`:'Checked in for their first night with Aftershift.';
+    case 'unbeaten':return `Won all ${x.gp} games of the night.`;
+    case 'onfire':return `Won ${x.streak} in a row and finished ${r}.`;
+    case 'comeback':return `Lost the first ${x.startL}, then won ${x.winsAfter} of the last ${x.gp-x.startL}.`;
+    case 'dominator':return `${x.diff>0?'+':''}${x.diff} points across ${x.gp} games, ${r}.`;
+    case 'closer':return `Won ${x.closeW} game${g(x.closeW)} by 2 points or less.`;
+    case 'strong':return `Won the last ${x.lastW} games of the night.`;
+    case 'bounce':return `Won straight after every loss, ${r} on the night.`;
+    case 'wall':return `Gave away just ${x.avgA} points per game.`;
+    case 'fighter':return `Every loss was by 3 points or fewer, ${r} on the night.`;
+    case 'connector':return `Played with ${x.partners} different partners.`;
+    case 'grinder':return `Played ${x.gp} games, more than anyone.`;
+    case 'clocked':return x.arrived?`First to check in, at ${tm(x.arrived)}.`:'First to check in tonight.';
+    default:return x.gp?`Played ${x.gp} game${g(x.gp)}, ${r} on the night.`:'Showed up for the night.';}}
+async function createDraft(){
+  const s=curS(),st=computeStats(),ids=Object.keys(st);awStats=st;
+  if(!ids.length){toast('Nobody has arrived or played in this session yet',true);return;}
+  /* players who played before this session (for "Welcome to the Court") */
+  const before=await fetchAll(()=>sb.from('matches').select('team1,team2').lt('session_date',s.session_date).order('id'));
+  const vets=new Set(before.flatMap(m=>[...(m.team1||[]),...(m.team2||[])]));
+  /* their last 2 commendations (never repeat those) */
+  const prev=need(await sb.from('awards').select('player_id,code,session_id,created_at').eq('kind','commend').in('player_id',ids).neq('session_id',cur).order('created_at',{ascending:false}));
+  const last2={};prev.forEach(a=>{const l=last2[a.player_id]=last2[a.player_id]||[];if(l.length<2)l.push(a.code);});
+  /* one-per-night awards, worked out per division */
+  const uniq={},give=(id,c)=>{if(id)(uniq[id]=uniq[id]||[]).push(c);};
+  const best=(list,score)=>{let b=null;list.forEach(x=>{const v=score(x);if(v==null)return;
+    if(!b||v>b.v||(v===b.v&&String(nameOf(x.id)).localeCompare(nameOf(b.x.id))<0))b={x,v};});return b&&b.x.id;};
+  const groups={};ids.forEach(id=>{const x=st[id];if(x.gp)(groups[x.div]=groups[x.div]||[]).push(x);});
+  Object.values(groups).forEach(g=>{
+    give(best(g,x=>x.diff>0?x.diff*1000+x.w:null),'dominator');
+    give(best(g,x=>x.gp>=3?-x.avgA:null),'wall');
+    give(best(g,x=>x.partners>=2?x.partners:null),'connector');
+    give(best(g,x=>x.gp),'grinder');
+    const ms=Math.max(...g.map(x=>x.streak)),mc=Math.max(...g.map(x=>x.closeW));
+    g.forEach(x=>{x.topStreak=x.streak>=3&&x.streak===ms;x.topClose=x.closeW>=2&&x.closeW===mc;});});
+  give(best(ids.map(i=>st[i]).filter(x=>x.arrived),x=>-new Date(x.arrived).getTime()),'clocked');
+  const ok={welcome:x=>!vets.has(x.id),unbeaten:x=>x.gp>=3&&x.l===0,onfire:x=>!!x.topStreak,
+    comeback:x=>x.startL>=2&&x.winsAfter>(x.gp-x.startL)/2,closer:x=>!!x.topClose,strong:x=>x.lastW>=2,
+    bounce:x=>x.bounce,fighter:x=>x.fighter,heart:()=>true};
+  const elig=(c,x)=>['dominator','wall','connector','grinder','clocked'].includes(c)?(uniq[x.id]||[]).includes(c):ok[c](x);
+  awDraft=ids.map(id=>{const x=st[id],avoid=last2[id]||[];
+    const code=COMMENDS.map(c=>c[0]).find(c=>elig(c,x)&&(c==='heart'||!avoid.includes(c)))||'heart';
+    return {player_id:id,code,division:x.div||'',detail:detailFor(code,x)};})
+    .sort((a,b)=>String(nameOf(a.player_id)).localeCompare(nameOf(b.player_id)));
+}
 
 /* ---------- Google Sheet ---------- */
 function methodText(rec){if(!rec||!rec.paid)return '';
@@ -169,10 +271,10 @@ function render(){
   const s=curS();
   $('#app').innerHTML=`<div class="top">${LOGO}<span class="grow"></span>
       <a class="b q" href="admin.html">← Back to admin</a><button class="b q" data-act="out">Sign out</button></div>
-    <h1>Player portal</h1><p class="note">QR code, ticket page, payments, player access and the Aftershift Pass.</p>
+    <h1>Player portal</h1><p class="note">QR code, ticket page, payments, player access, the Aftershift Pass and awards.</p>
     ${sessions.length?`<label class="f" style="max-width:520px"><span>Session</span><select id="pick">${sessions.map(x=>`<option value="${x.id}" ${x.id===cur?'selected':''}>${fmtDate(x.session_date)} · ${esc(x.label||'Session')}${x.status==='live'?' · LIVE':x.status==='ended'?' · ended':''}</option>`).join('')}</select></label>`:'<p>No sessions yet. Create one in the admin panel first.</p>'}
-    ${s?`<div class="tabs">${[['qr','Session QR'],['ticket','Ticket page'],['pay','Payments'],['access','Player access'],['pass','Pass']].map(([k,l])=>`<button data-act="tab" data-v="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>
-    ${{qr:qrView,ticket:ticketView,pay:payView,access:accessView,pass:passView}[tab]()}`:''}`;
+    ${s?`<div class="tabs">${[['qr','Session QR'],['ticket','Ticket page'],['pay','Payments'],['access','Player access'],['pass','Pass'],['awards','Awards']].map(([k,l])=>`<button data-act="tab" data-v="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>
+    ${{qr:qrView,ticket:ticketView,pay:payView,access:accessView,pass:passView,awards:awardsView}[tab]()}`:''}`;
   if(tab==='qr'&&portal&&qrState()==='live'&&window.QRCode)new QRCode($('#qrbox'),{text:link(),width:180,height:180,colorDark:'#24211C',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
 }
 function qrView(){
@@ -309,6 +411,59 @@ function passList(){
 function readCards(){if(!cardsDraft)return;document.querySelectorAll('[data-cf]').forEach(i=>{const c=Number(i.dataset.c),r=Number(i.dataset.r),f=i.dataset.cf;
   if(cardsDraft[c]&&cardsDraft[c][r])cardsDraft[c][r][f]=f==='ball'?Number(i.value):i.value;});}
 
+/* ---------- AWARDS ---------- */
+function awardsView(){
+  if(!awRows)return `<div class="box"><p class="note" style="margin:0">Loading awards…</p></div>`;
+  const s=curS(),com=awRows.filter(a=>a.kind==='commend'),recs=awRows.filter(a=>a.kind==='recog');
+  const pp=id=>awP[id]||{id,name:id};
+  let body;
+  if(awDraft){
+    body=`<p class="note">${com.length?'Editing approved commendations. Players see changes after you save.':'Check each one. Use the menu to swap any commendation, then approve.'}</p>
+      ${awDraft.map((r,i)=>{const p=pp(r.player_id);return `<div class="row">${avHTML(p)}
+        <div class="grow" style="min-width:170px"><div style="font-weight:800;font-size:17px">${esc(p.name)}${p.organiser?' <span class="pill grey">/O</span>':''}</div>
+          <div style="font-size:14px;color:var(--muted)">${esc(r.detail)}</div></div>
+        <select data-aw="${i}" style="width:auto;min-width:230px" aria-label="Commendation for ${esc(p.name)}">${COMMENDS.map(c=>`<option value="${c[0]}" ${r.code===c[0]?'selected':''}>${c[1]} ${esc(c[2])}</option>`).join('')}</select></div>`;}).join('')}
+      <div class="btns"><button class="b" data-act="awsave">${com.length?'Save changes':'✓ Approve and show to players'}</button><button class="b q" data-act="awcancel">Cancel</button></div>`;
+  }else if(com.length){
+    body=`<p class="note"><b style="color:var(--ok)">✓ Approved.</b> Players can see these in the app and share them.</p>
+      ${com.slice().sort((a,b)=>String(pp(a.player_id).name).localeCompare(pp(b.player_id).name)).map(a=>{const p=pp(a.player_id);return `<div class="row">${avHTML(p)}
+        <div class="grow" style="min-width:170px"><div style="font-weight:800;font-size:17px">${esc(p.name)}</div><div style="font-size:14px;color:var(--muted)">${esc(a.detail||'')}</div></div>
+        <span class="awpill">${esc(a.icon||'')} ${esc(a.title)}</span></div>`;}).join('')}
+      <div class="btns"><button class="b q" data-act="awedit">Edit</button><button class="b q" data-act="awcreate">Re-create from tonight's games</button></div>`;
+  }else{
+    body=`<p class="note">${s.status!=='ended'?'Tip: end the session first, so every game counts. ':''}Create the commendations, check them, then approve. Players only see them after you approve.</p>
+      <button class="b" data-act="awcreate">Create commendations</button>`;
+  }
+  const people=Object.values(awP).filter(p=>awSP.some(x=>x.player_id===p.id&&x.status!=='expected')||awM.some(m=>(m.team1||[]).includes(p.id)||(m.team2||[]).includes(p.id))).sort((a,b)=>a.name.localeCompare(b.name));
+  if(!rec.player&&people[0])rec.player=people[0].id;
+  const recForm=`<label class="f" style="max-width:360px"><span>Player</span><select id="rcp">${people.map(p=>`<option value="${esc(p.id)}" ${rec.player===p.id?'selected':''}>${esc(p.name)}</option>`).join('')||'<option value="">Nobody arrived yet</option>'}</select></label>
+    <div class="lb">Recognition</div>
+    <div class="rchips">${recogs.map(r=>`<button class="rchip ${rec.code===r.code?'on':''}" data-act="rcsel" data-v="${esc(r.code)}">${esc(r.icon)} ${esc(r.title)}</button>`).join('')}
+      <button class="rchip ${rec.code==='custom'?'on':''}" data-act="rcsel" data-v="custom">✏️ Write my own</button></div>
+    ${rec.code==='custom'?`<div class="g2"><label class="f"><span>Name</span><input id="rctitle" value="${esc(rec.title)}" placeholder="e.g. Clutch Player"></label>
+      <label class="f"><span>Meaning line</span><input id="rcmean" value="${esc(rec.mean)}" placeholder="e.g. Delivered when it mattered."></label></div>`:''}
+    <label class="f"><span>Short note (optional)</span><input id="rcnote" value="${esc(rec.note)}" placeholder="e.g. The whole court was cheering"></label>
+    <button class="b" data-act="rcgive">Give recognition</button>`;
+  const recList=recs.length?`<div class="lb" style="margin-top:18px">Given this session</div>${recs.map(a=>{const p=pp(a.player_id);return `<div class="row">${avHTML(p)}
+      <div class="grow" style="min-width:170px"><div style="font-weight:800;font-size:17px">${esc(p.name)}</div>${a.note?`<div style="font-size:14px;color:var(--muted)">"${esc(a.note)}"</div>`:''}</div>
+      <span class="recpill">${esc(a.icon||'')} ${esc(a.title)}</span><button class="b q" data-act="rcdel" data-id="${a.id}" aria-label="Remove">×</button></div>`;}).join('')}`:'';
+  const editor=recEdit?`<div class="box"><h2>Recognition list</h2><p class="note">Add, rename or remove recognitions. Ones already given stay as they are.</p>
+      ${recEdit.map((r,i)=>`<div class="rwrow"><label class="f" style="flex:0 0 80px"><span>Icon</span><input data-rf="icon" data-i="${i}" value="${esc(r.icon)}"></label>
+        <label class="f" style="flex:1 1 180px"><span>Name</span><input data-rf="title" data-i="${i}" value="${esc(r.title)}"></label>
+        <label class="f" style="flex:2 1 240px"><span>Meaning line</span><input data-rf="meaning" data-i="${i}" value="${esc(r.meaning)}"></label>
+        <button class="b q" style="margin-bottom:8px" data-act="rlrm" data-i="${i}">Remove</button></div>`).join('')}
+      <div class="btns"><button class="b q" data-act="rladd">+ Add recognition</button><button class="b" data-act="rlsave">Save list</button><button class="b q" data-act="rlcancel">Cancel</button></div></div>`
+    :`<div style="margin:-4px 0 14px"><button class="b q" data-act="rledit">Edit the recognition list</button></div>`;
+  return `<div class="box"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="grow">Commendations</h2><button class="b q" data-act="awload">↻ Refresh</button></div>
+    <p class="note" style="margin-top:0">Every player who arrived gets one, organisers included. Chosen from tonight's games, never the same as their last two.</p>${body}</div>
+    <div class="box"><h2>Special recognition</h2><p class="note">From the organisers: give as many as you like. Players see them straight away, with a 🎉 pop-up and on their share card.</p>${recForm}${recList}</div>
+    ${editor}`;
+}
+function readRec(){const v=id=>{const e=$(id);return e?e.value:null;};
+  const p=v('#rcp');if(p!=null)rec.player=p;const n=v('#rcnote');if(n!=null)rec.note=n;
+  const t=v('#rctitle');if(t!=null)rec.title=t;const m=v('#rcmean');if(m!=null)rec.mean=m;}
+function readRecEdit(){if(!recEdit)return;document.querySelectorAll('[data-rf]').forEach(i=>{const r=recEdit[Number(i.dataset.i)];if(r)r[i.dataset.rf]=i.value;});}
+
 /* ---------- actions ---------- */
 function readTicket(){const v={};document.querySelectorAll('[data-f]').forEach(i=>v[i.dataset.f]=i.value.trim()||null);
   v.organisers=orgDraft.filter(o=>(o.name||'').trim()).map(o=>({name:o.name.trim(),phone:(o.phone||'').trim()}));return v;}
@@ -321,6 +476,7 @@ async function act(d){
     case 'tab': tab=d.v;ask=null;give=null;if(tab==='pay')await loadSession();
       if(tab==='access'){render();await loadAccess();}
       if(tab==='pass'){render();await loadPass();}
+      if(tab==='awards'){awRows=null;render();await loadAwards();}
       render();break;
     case 'refresh': await loadSession();render();toast('Up to date');break;
     case 'make': {const row={session_id:cur,qr_token:rnd(),qr_active:true,expires_at:new Date(Date.now()+QR_HOURS*3600e3).toISOString()};
@@ -347,11 +503,10 @@ async function act(d){
     case 'method': {const old=pay[d.id]||{};
       if(old.reward_kind==='free'){toast('This player used a free session tonight. Tap Undo next to it first.',true);break;}
       const paid=d.v!=='none',rate=merged().court_rate||null;
-      const rec={session_id:cur,player_id:d.id,paid,method:paid?d.v:null,amount:paid?(old.reward_kind==='half'?halfRate(rate):rate):null,marked_by:user.email,updated_at:new Date().toISOString()};
-      need(await sb.from('session_payments').upsert(rec,{onConflict:'session_id,player_id'}));
-      pay[d.id]={...old,...rec};render();
+      const rec2={session_id:cur,player_id:d.id,paid,method:paid?d.v:null,amount:paid?(old.reward_kind==='half'?halfRate(rate):rate):null,marked_by:user.email,updated_at:new Date().toISOString()};
+      need(await sb.from('session_payments').upsert(rec2,{onConflict:'session_id,player_id'}));
+      pay[d.id]={...old,...rec2};render();
       const p=roster.find(x=>x.id===d.id);if(p)sendSheet([sheetRow(p,pay[d.id])]);break;}
-    /* ----- pass rewards in Payments ----- */
     case 'usereward': {const p=roster.find(x=>String(x.id)===d.p),rw=(rewards[d.p]||[]).find(x=>String(x.id)===d.id);if(!p||!rw)break;
       const old=pay[p.id]||{};
       if(old.reward_id){toast('Only one reward per session. Undo the other one first.',true);break;}
@@ -359,11 +514,11 @@ async function act(d){
       const now=new Date().toISOString(),rate=merged().court_rate||null;
       need(await sb.from('pass_rewards').update({used_at:now,used_session:cur,used_by:user.email}).eq('id',rw.id).is('used_at',null));
       const base={session_id:cur,player_id:p.id,reward_id:rw.id,reward_kind:rw.kind,updated_at:now};
-      let rec;
-      if(rw.kind==='free')rec={...base,paid:true,method:'pass',amount:'Free',marked_by:user.email};
-      else if(rw.kind==='half')rec={...base,paid:!!old.paid,method:old.paid?old.method:null,amount:old.paid?halfRate(rate):null};
-      else rec={...base,paid:!!old.paid,method:old.paid?old.method:null,amount:old.paid?(old.amount||rate):null};
-      need(await sb.from('session_payments').upsert(rec,{onConflict:'session_id,player_id'}));
+      let r2;
+      if(rw.kind==='free')r2={...base,paid:true,method:'pass',amount:'Free',marked_by:user.email};
+      else if(rw.kind==='half')r2={...base,paid:!!old.paid,method:old.paid?old.method:null,amount:old.paid?halfRate(rate):null};
+      else r2={...base,paid:!!old.paid,method:old.paid?old.method:null,amount:old.paid?(old.amount||rate):null};
+      need(await sb.from('session_payments').upsert(r2,{onConflict:'session_id,player_id'}));
       await loadSession();render();toast(`${rw.label} used for ${firstName(p.name)}`);
       sendSheet([sheetRow(p,pay[p.id])]);break;}
     case 'unusereward': {const rw=Object.values(rewards).flat().find(x=>String(x.id)===d.id);if(!rw)break;
@@ -404,9 +559,8 @@ async function act(d){
       catch(err){render();throw err;}break;}
     /* ----- pass tab ----- */
     case 'passload': await loadPass();render();toast('Up to date');break;
-    case 'passadj': {const p=passData.players.find(x=>String(x.id)===d.id);
-      const r=need(await sb.rpc('admin_pass_adjust',{p_player:String(d.id),p_delta:Number(d.v)}));
-      if(p)p.total=r.total;await loadPass();render();toast(Number(d.v)>0?'Ball added':'Ball removed');break;}
+    case 'passadj': {need(await sb.rpc('admin_pass_adjust',{p_player:String(d.id),p_delta:Number(d.v)}));
+      await loadPass();render();toast(Number(d.v)>0?'Ball added':'Ball removed');break;}
     case 'passgive': {const p=passData.players.find(x=>String(x.id)===d.id);if(!p)break;readCards();give={id:p.id,name:p.name};render();break;}
     case 'giveno': give=null;render();break;
     case 'givesave': {if(!give)break;const kind=$('#gkind').value,label=($('#glabel').value||'').trim()||DEF_LABEL[kind]||'Reward';
@@ -425,6 +579,41 @@ async function act(d){
       if(!clean.length)clean.push([]);
       need(await sb.from('pass_settings').update({cards:clean,updated_at:new Date().toISOString()}).eq('id',1));
       passData.cards=clean;cardsDraft=null;render();toast('Rewards saved');break;}
+    /* ----- awards tab ----- */
+    case 'awload': await loadAwards();render();toast('Up to date');break;
+    case 'awcreate': {const has=awRows.some(a=>a.kind==='commend');
+      if(has&&!confirm('Re-create the commendations from tonight\'s games? Your saved choices are replaced when you save.'))break;
+      await createDraft();render();break;}
+    case 'awedit': awStats=computeStats();awDraft=awRows.filter(a=>a.kind==='commend').map(a=>({player_id:a.player_id,code:a.code,division:a.division,detail:a.detail}))
+      .sort((a,b)=>String(nameOf(a.player_id)).localeCompare(nameOf(b.player_id)));render();break;
+    case 'awcancel': awDraft=null;render();break;
+    case 'awsave': {if(!awDraft)break;const com=awRows.filter(a=>a.kind==='commend'),ins=[],ups=[];
+      awDraft.forEach(r=>{const c=COM[r.code],row={session_id:cur,player_id:r.player_id,kind:'commend',code:r.code,icon:c[1],title:c[2],meaning:c[3],detail:r.detail,division:r.division,approved:true,created_by:user.email};
+        const ex=com.find(a=>a.player_id===r.player_id);
+        if(!ex)ins.push(row);else if(ex.code!==r.code||ex.detail!==r.detail)ups.push([ex.id,{code:row.code,icon:row.icon,title:row.title,meaning:row.meaning,detail:row.detail,seen:false}]);});
+      const keep=new Set(awDraft.map(r=>r.player_id)),dels=com.filter(a=>!keep.has(a.player_id)).map(a=>a.id);
+      if(ins.length)need(await sb.from('awards').insert(ins));
+      for(const [id,patch] of ups)need(await sb.from('awards').update(patch).eq('id',id));
+      if(dels.length)need(await sb.from('awards').delete().in('id',dels));
+      const first=!com.length;await loadAwards();render();
+      toast(first?'Approved — players can see their commendations':'Changes saved');break;}
+    case 'rcsel': readRec();rec.code=d.v;render();break;
+    case 'rcgive': {readRec();if(!rec.player){toast('Pick a player first',true);break;}if(!rec.code){toast('Pick a recognition first',true);break;}
+      let r=recogs.find(x=>x.code===rec.code);
+      if(rec.code==='custom'){if(!rec.title.trim()){toast('Type a name for the recognition',true);break;}r={code:'custom',icon:'⭐',title:rec.title.trim(),meaning:rec.mean.trim()};}
+      if(!r)break;
+      need(await sb.from('awards').insert({session_id:cur,player_id:rec.player,kind:'recog',code:r.code,icon:r.icon,title:r.title,meaning:r.meaning||null,note:rec.note.trim()||null,approved:true,created_by:user.email}));
+      const who=nameOf(rec.player);rec={player:rec.player,code:'',title:'',mean:'',note:''};await loadAwards();render();toast(`${r.title} given to ${firstName(who)}`);break;}
+    case 'rcdel': {const a=awRows.find(x=>String(x.id)===d.id);if(!a)break;
+      if(!confirm(`Remove "${a.title}" from ${nameOf(a.player_id)}?`))break;
+      need(await sb.from('awards').delete().eq('id',a.id));await loadAwards();render();toast('Removed');break;}
+    case 'rledit': readRec();recEdit=JSON.parse(JSON.stringify(recogs));render();break;
+    case 'rlcancel': recEdit=null;render();break;
+    case 'rladd': readRecEdit();recEdit.push({code:'r'+Date.now().toString(36),icon:'⭐',title:'',meaning:''});render();break;
+    case 'rlrm': readRecEdit();recEdit.splice(Number(d.i),1);render();break;
+    case 'rlsave': {readRecEdit();const clean=recEdit.filter(r=>String(r.title||'').trim()).map(r=>({code:r.code||('r'+Date.now().toString(36)),icon:String(r.icon||'⭐').trim()||'⭐',title:r.title.trim(),meaning:String(r.meaning||'').trim()}));
+      need(await sb.from('award_settings').update({recognitions:clean,updated_at:new Date().toISOString()}).eq('id',1));
+      recogs=clean;recEdit=null;render();toast('Recognition list saved');break;}
   }
 }
 let busy=false;
@@ -432,11 +621,15 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
   try{await act(el.dataset);}catch(err){console.error(err);toast('Not saved: '+(err.message||err),true);}finally{busy=false;}});
 document.addEventListener('input',e=>{
   if(e.target.id==='accq'){accQ=e.target.value;const l=$('#acclist');if(l&&access)l.innerHTML=accessList();}
-  if(e.target.id==='passq'){passQ=e.target.value;const l=$('#passlist');if(l&&passData)l.innerHTML=passList();}});
+  if(e.target.id==='passq'){passQ=e.target.value;const l=$('#passlist');if(l&&passData)l.innerHTML=passList();}
+  if(['rcnote','rctitle','rcmean'].includes(e.target.id))readRec();});
 document.addEventListener('change',async e=>{
   if(e.target.id==='gkind'){const l=$('#glabel');if(l&&(Object.values(DEF_LABEL).includes(l.value)))l.value=DEF_LABEL[e.target.value];return;}
-  if(e.target.id!=='pick')return;cur=Number(e.target.value);big=false;
-  try{await loadSession();}catch(err){toast('Could not load: '+(err.message||err),true);}render();});
+  if(e.target.id==='rcp'){rec.player=e.target.value;return;}
+  if(e.target.dataset&&e.target.dataset.aw!=null){const i=Number(e.target.dataset.aw),r=awDraft&&awDraft[i];if(!r)return;
+    r.code=e.target.value;r.detail=detailFor(r.code,(awStats||{})[r.player_id]);render();return;}
+  if(e.target.id!=='pick')return;cur=Number(e.target.value);big=false;awRows=null;
+  try{await loadSession();if(tab==='awards')await loadAwards();}catch(err){toast('Could not load: '+(err.message||err),true);}render();});
 document.addEventListener('submit',async e=>{if(e.target.id!=='lf')return;e.preventDefault();
   const {data,error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
   if(error)return toast(error.message==='Invalid login credentials'?'Wrong email or password':error.message,true);
