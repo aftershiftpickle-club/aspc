@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ASPC icon maker</title>
+<style>
+body{margin:0 auto;max-width:520px;padding:20px;background:#EEEDEC;color:#24211C;font:500 16px/1.5 system-ui,sans-serif}
+h1{font-size:26px;margin:0 0 4px}
+.row{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #D7D5D1;border-radius:14px;padding:12px;margin-top:12px}
+.row canvas{width:64px;height:64px;border-radius:14px;border:1px solid #D7D5D1}
+.row b{display:block}
+.row small{color:#4A4E22}
+button{margin-left:auto;border:0;background:#B5C42F;color:#24211C;font:800 14px system-ui,sans-serif;border-radius:999px;padding:12px 18px;min-height:44px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Aftershift icon maker</h1>
+<p>Tap each <b>Download</b> button. You'll get 3 picture files. Upload all 3 to GitHub, in the same folder as index.html. Keep the file names exactly as they are.</p>
+<div id="list"></div>
+<script>
+const SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="76 -80 240 240" width="512" height="512"><rect x="76" y="-80" width="240" height="240" fill="#EEEDEC"/><g fill="#24211C"><polygon points="150,22 200,17 200,26"/><polygon points="118,43 198,38 198,48"/><polygon points="146,64 202,58 202,67"/></g><circle fill="#A9BC2A" cx="240" cy="40" r="34"/><g fill="#EEEDEC"><ellipse cx="232" cy="19" rx="6" ry="5"/><ellipse cx="258" cy="27" rx="5" ry="6" transform="rotate(20 258 27)"/><ellipse cx="218" cy="38" rx="5" ry="6" transform="rotate(-15 218 38)"/><circle cx="241" cy="45" r="6"/><ellipse cx="225" cy="60" rx="6" ry="5"/><ellipse cx="258" cy="57" rx="5" ry="6" transform="rotate(25 258 57)"/></g></svg>`;
+const FILES = [
+  ['apple-touch-icon.png', 180, 'iPhone home screen icon'],
+  ['icon-192.png', 192, 'Android icon'],
+  ['icon-512.png', 512, 'Android large icon']
+];
+const img = new Image();
+img.onload = () => {
+  FILES.forEach(([name, size, note]) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    c.getContext('2d').drawImage(img, 0, 0, size, size);
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.appendChild(c);
+    const t = document.createElement('div');
+    t.innerHTML = '<b>' + name + '</b><small>' + note + ' · ' + size + '×' + size + '</small>';
+    row.appendChild(t);
+    const b = document.createElement('button');
+    b.textContent = 'Download';
+    b.onclick = () => c.toBlob(blob => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      b.textContent = '✓ Downloaded';
+    }, 'image/png');
+    row.appendChild(b);
+    document.getElementById('list').appendChild(row);
+  });
+};
+img.onerror = () => { document.getElementById('list').textContent = 'Could not draw the icon on this browser. Try Chrome on a computer.'; };
+img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(SVG);
+</script>
+</body>
+</html>
