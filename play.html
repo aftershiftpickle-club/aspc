@@ -27,6 +27,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(-
 .ser{font-family:var(--serif);font-weight:400}
 .lb{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:800}
 .k{font-size:13px;color:var(--muted)}
+.grow{flex:1}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
 .b{border:0;background:var(--lime);color:var(--ink);font:800 14px var(--sans);letter-spacing:.05em;text-transform:uppercase;border-radius:999px;padding:15px 18px;cursor:pointer;width:100%;min-height:50px;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}
 .b.dark{background:var(--ink);color:#fff}
@@ -72,7 +73,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(-
 .lr:first-child{border-top:0}
 .lr.mine{background:var(--next)}
 .link{border:0;background:none;color:var(--muted);font:800 14px var(--sans);text-decoration:underline;cursor:pointer;padding:6px;min-height:44px}
-.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:30;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:60;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
 .steps{margin:6px 0 0;padding-left:22px;font-size:16px}
 .steps li{margin:8px 0}
@@ -104,11 +105,38 @@ select{font:500 16px var(--sans);color:var(--ink);background:#fff;border:1.5px s
 .cover:has(img) .cover-t span{color:#C2D437}
 .cover:has(img) .cover-t b{color:#fff}
 .tag{display:inline-block;background:var(--next);color:#4F5E0A;border-radius:999px;padding:2px 10px;font-weight:800;font-size:13px;margin-bottom:6px}
-.stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:12px 0}
-.stamps i{aspect-ratio:1;border-radius:50%;border:2px dashed var(--line2);display:block}
+/* the Pass */
+.pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0 10px}
+.pgrid .cell{position:relative;padding-bottom:6px}
+.pgrid svg,.pball svg{width:100%;height:auto;display:block}
+.pnum{position:absolute;right:0;bottom:8px;font-size:12px;font-weight:800;background:#fff;border:1px solid var(--line);border-radius:999px;padding:0 6px;color:var(--muted)}
+.ptag{position:absolute;left:-4px;right:-4px;bottom:0;text-align:center;font-size:12px;font-weight:800;border-radius:999px;padding:1px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptag.free{background:var(--ink);color:#C2D437}.ptag.half{background:#FAC775;color:#633806}.ptag.custom{background:var(--next);color:#4F5E0A;border:1px solid var(--lime)}
+.pbar{height:10px;border-radius:999px;background:#E1E0DE;overflow:hidden;margin-top:10px}
+.pbar i{display:block;height:100%;background:var(--lime)}
+.rw{display:flex;gap:12px;align-items:center;border-radius:14px;padding:12px 14px;margin-top:8px}
+.rw b{display:block;font-size:16px}
+.rw.free{background:var(--ink);color:#F0EFEC}.rw.free b{color:#C2D437}
+.rw.half{background:#FAEEDA;color:#633806}
+.rw.custom{background:var(--next);color:#3B4A0A}
+.rwi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;font-weight:800;flex:none;background:rgba(255,255,255,.18)}
+.rw.half .rwi{background:#FAC775}.rw.custom .rwi{background:#fff}
+.modal{position:fixed;inset:0;background:rgba(36,33,28,.55);z-index:40;display:grid;place-items:center;padding:20px}
+.modal .card{max-width:380px;width:100%;text-align:center;margin:0}
+@keyframes pop{0%{transform:scale(.4) rotate(-90deg);opacity:0}70%{transform:scale(1.08) rotate(8deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+.popball{width:110px;margin:0 auto;animation:pop .7s ease-out both}
 </style>
 </head>
 <body>
+<!-- shading for the Pass balls -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="pbL" cx="35%" cy="30%" r="75%"><stop offset="0%" stop-color="#E4F08A"/><stop offset="45%" stop-color="#B5C42F"/><stop offset="100%" stop-color="#6F7A12"/></radialGradient>
+  <radialGradient id="phL" cx="60%" cy="65%" r="70%"><stop offset="0%" stop-color="#4E5608"/><stop offset="100%" stop-color="#7C8818"/></radialGradient>
+  <radialGradient id="pbG" cx="35%" cy="30%" r="75%"><stop offset="0%" stop-color="#F4F3EF"/><stop offset="45%" stop-color="#D3D1C7"/><stop offset="100%" stop-color="#9A988F"/></radialGradient>
+  <radialGradient id="phG" cx="60%" cy="65%" r="70%"><stop offset="0%" stop-color="#8E8C84"/><stop offset="100%" stop-color="#B4B2A9"/></radialGradient>
+  <radialGradient id="pSh" cx="32%" cy="26%" r="30%"><stop offset="0%" stop-color="#FFFFFF" stop-opacity=".75"/><stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+  <radialGradient id="pDr" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#000" stop-opacity=".22"/><stop offset="100%" stop-color="#000" stop-opacity="0"/></radialGradient>
+</defs></svg>
 <div class="wrap" id="app"><p style="text-align:center;margin-top:30vh">Loading…</p></div>
 <div id="navwrap"></div>
 <div class="toast" id="toast"></div>
@@ -124,9 +152,8 @@ const ALWAYS_ORG=['jes','bon','jared','paul'];   // same as the website: shown w
 const sb=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 const DKEY='aspc-device',HKEY='aspc-push-hide',NOAPP='aspc-noapp';
 const URL_TOKEN=new URLSearchParams(location.search).get('s')||'';
-const MNAME={cash:'Cash',bank:'Bank transfer',ziina:'Ziina'};
+const MNAME={cash:'Cash',bank:'Bank transfer',ziina:'Ziina',pass:'Free session (Pass)'};
 const DIVN={regular:'Regular',ascend:'Ascend',social:'Social play'};
-/* podium colours: rim (photo ring) and block, for 1st, 2nd, 3rd */
 const RIM=['#9FAE1E','#A9A7A1','#B98A63'],FILL=['#B5C42F','#E1E0DE','#EBD9C8'],HGT=[92,68,54];
 
 const LOGO=cls=>`<svg class="logo ${cls||''}" viewBox="0 0 400 168" role="img" aria-label="Aftershift Pickleclub"><g fill="#24211C"><polygon points="150,22 200,17 200,26"/><polygon points="118,43 198,38 198,48"/><polygon points="146,64 202,58 202,67"/></g><circle fill="#A9BC2A" cx="240" cy="40" r="34"/><g fill="#EEEDEC"><ellipse cx="232" cy="19" rx="6" ry="5"/><ellipse cx="258" cy="27" rx="5" ry="6" transform="rotate(20 258 27)"/><ellipse cx="218" cy="38" rx="5" ry="6" transform="rotate(-15 218 38)"/><circle cx="241" cy="45" r="6"/><ellipse cx="225" cy="60" rx="6" ry="5"/><ellipse cx="258" cy="57" rx="5" ry="6" transform="rotate(25 258 57)"/></g><text fill="#24211C" x="206" y="122" text-anchor="middle" font-size="31" letter-spacing="12" font-family="Manrope,sans-serif" font-weight="800">AFTERSHIFT</text><g stroke="#A9BC2A" stroke-width="3" stroke-linecap="round"><line x1="36" y1="153" x2="78" y2="153"/><line x1="334" y1="153" x2="376" y2="153"/></g><text fill="#8E9C22" x="210" y="160" text-anchor="middle" font-size="19" letter-spacing="10" font-family="Manrope,sans-serif" font-weight="800">PICKLECLUB</text></svg>`;
@@ -136,7 +163,7 @@ const backBar=act=>`<div style="display:flex;align-items:center;gap:8px"><button
 let view='loading',tab='home',msg='',me=null,S=null,upcoming=[],payInfo=null,paySel=null,payErr=false,installed=false;
 let Q=null,pick=null,pin='',pinFirst='';
 let P={},allM=[],SESS={},histReady=false,histErr=false,rMonth=null,rDiv=null;
-let resultsOpen=false,resSid=null,resDiv=null;
+let resultsOpen=false,resSid=null,resDiv=null,passData=null;
 let tonight=false,tview='ticket',tsub='me',courts=[],sp={},tm=[],chan=null,lastKey=null,alertMsg=null;
 let push='checking',deferredInstall=null,stream=null,scanTimer=null,prevView='welcome';
 
@@ -159,12 +186,23 @@ const monthLabel=m=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo-1
 const pl=id=>P[id]||{id,name:id};
 const nmP=id=>esc(pl(id).name);
 const isOrg=id=>!!(P[id]&&P[id].organiser);
-/* photo: admin photo first, then photos/<id>.jpg like the website, then initials */
 function av(p,s){p=p||{};const src=p.photo||(p.id?`photos/${p.id}.jpg`:'');
   return `<span class="av" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.34)}px">${esc(String(p.name||'?').slice(0,2).toUpperCase())}${src?`<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>`;}
 function addPlayers(list){(list||[]).forEach(p=>{const o=P[p.id]||{};
   P[p.id]={...o,id:p.id,name:p.name||o.name,photo:p.photo||o.photo||'',division:p.division||o.division,organiser:o.organiser||ALWAYS_ORG.includes(String(p.name||'').trim().toLowerCase())};});}
 const albumFor=date=>(typeof ALBUMS!=='undefined'?ALBUMS:[]).find(a=>ymd(a.date)===ymd(date));
+
+/* ---------- the Pass ball: a real pickleball, drawn in code ---------- */
+const BALL_PTS=(()=>{const N=40,ga=Math.PI*(3-Math.sqrt(5)),out=[];
+  for(let i=0;i<N;i++){const y=1-(i/(N-1))*2,r=Math.sqrt(1-y*y),th=ga*i,x=Math.cos(th)*r,z=Math.sin(th)*r,a=.5,c=Math.cos(a),s=Math.sin(a);out.push([x,y*c-z*s,y*s+z*c]);}
+  return out.filter(p=>p[2]>.12);})();
+function makeBall(on){const R=40,cx=50,cy=48,hr=R*.12,hole=on?'url(#phL)':'url(#phG)',rim=on?'#D8E57A':'#ECEBE6';
+  const holes=BALL_PTS.map(p=>{const px=cx+R*p[0],py=cy+R*p[1],phi=(Math.atan2(p[1],p[0])*180/Math.PI).toFixed(1),rx=(hr*p[2]).toFixed(2),ry=hr.toFixed(2);
+    return `<g transform="rotate(${phi} ${px.toFixed(2)} ${py.toFixed(2)})"><ellipse cx="${(px+.6).toFixed(2)}" cy="${py.toFixed(2)}" rx="${rx}" ry="${ry}" fill="${rim}" opacity=".55"/><ellipse cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" rx="${rx}" ry="${ry}" fill="${hole}"/></g>`;}).join('');
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="93" rx="30" ry="5" fill="url(#pDr)"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="${on?'url(#pbL)':'url(#pbG)'}"/>${holes}<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#pSh)"/><circle cx="${cx}" cy="${cy}" r="${R-.5}" fill="none" stroke="${on?'#5E6810':'#8C8A83'}" stroke-opacity=".35"/></svg>`;}
+const BALL={on:makeBall(true),off:makeBall(false)};
+async function loadPass(){if(!getDev())return;try{const r=await sb.rpc('portal_pass',{p_device:getDev()});if(r.data&&r.data.ok)passData=r.data;}catch(e){console.warn(e);}}
+const hasFreeReady=()=>!!(passData&&passData.ready.some(r=>r.kind==='free'));
 
 /* ---------- install + court alerts ---------- */
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -256,6 +294,7 @@ async function boot(openToday){
   catch(e){console.error(e);view='error';msg=e.message||'';return render();}
   view='app';
   checkPush().then(()=>{if(view==='app')render();});
+  loadPass().then(()=>{if(view==='app')render();});
   if(!histReady)loadHistory().then(()=>{if(view==='app')render();}).catch(e=>{console.error(e);histErr=true;if(view==='app')render();});
   if(openToday&&S){
     tonight=true;
@@ -285,9 +324,6 @@ function record(list,id){let w=0,l=0;list.filter(m=>inGame(m,id)).forEach(m=>{co
   return {w,l,gp:w+l,pct:w+l?Math.round(w/(w+l)*100):0};}
 const myDivision=()=>{const d=(P[me.id]||me||{}).division;return d==='ascend'?'ascend':'regular';};
 const months=()=>[...new Set(allM.map(m=>ymd(m.session_date).slice(0,7)))].filter(x=>x>=STATS_START).sort().reverse();
-/* MONTHLY RANKS: every game counts. Social games count under each
-   player's own division. Order: win %, then wins, then point difference.
-   A rank needs at least MIN_GP games that month. Organisers: /O, not ranked. */
 function monthRows(month,div){
   const rows={};
   allM.filter(m=>ymd(m.session_date).slice(0,7)===month).forEach(m=>{
@@ -301,7 +337,6 @@ function monthRows(month,div){
   const ord=(a,b)=>rate(b)-rate(a)||b.w-a.w||b.d-a.d||String(pl(a.id).name).localeCompare(pl(b.id).name);
   return list.filter(r=>r.ranked).sort(ord).concat(list.filter(r=>!r.org&&!r.ranked).sort(ord)).concat(list.filter(r=>r.org).sort(ord));
 }
-/* SESSION RANKS (tonight and final results): win %, then streak, then point difference */
 function standingsOf(games,div){
   const rows={},list=games.filter(m=>(m.division||'regular')===div).sort((a,b)=>(a.game||0)-(b.game||0)||ms(a.created_at)-ms(b.created_at));
   const r=id=>rows[id]||(rows[id]={id,w:0,l:0,d:0,seq:[]});
@@ -314,7 +349,6 @@ function standingsOf(games,div){
   const ord=(a,b)=>b.pct-a.pct||b.streak-a.streak||b.d-a.d||String(pl(a.id).name).localeCompare(pl(b.id).name);
   return out.filter(x=>!x.org).sort(ord).concat(out.filter(x=>x.org).sort(ord));
 }
-/* FINAL RESULTS are shown once ready: open play after Publish, social play after End session */
 const resultsReady=s=>!!s&&(s.session_type==='social'?s.status==='ended':!!s.published);
 const isOpenPlay=s=>!!s&&s.session_type!=='social';
 const sessGames=sid=>allM.filter(m=>m.session_id===sid);
@@ -324,7 +358,7 @@ function mySessions(){const ids=new Set(myGames().map(m=>m.session_id));
   return Object.values(SESS).filter(s=>ids.has(s.id)&&resultsReady(s)).sort((a,b)=>ymd(b.session_date).localeCompare(ymd(a.session_date))||b.id-a.id);}
 function podiumHTML(top,free){
   return `<div class="pod">${[1,0,2].map(i=>{const r=top[i];if(!r)return '<div></div>';
-    return `<div>${i===0&&free?'<div class="freepass">🎟 Free next session</div>':''}
+    return `<div>${i===0&&free?'<div class="freepass">🎟 Free session earned</div>':''}
       <div class="podav" style="border-color:${RIM[i]}">${av(pl(r.id),i===0?64:50)}</div>
       <div class="podn">${nmP(r.id)}</div>
       <div class="podc" style="height:${HGT[i]}px;background:${FILL[i]}"><b>${i+1}</b><span>${r.w}–${r.l} · ${r.pct}%</span></div></div>`;}).join('')}</div>`;
@@ -376,6 +410,7 @@ async function onPin(){
 
 /* ---------- today's session: payment ---------- */
 async function declarePay(){const dev=getDev();if(!paySel||!dev||!S)return;
+  if(paySel==='pass'&&!hasFreeReady())return;
   try{await sb.rpc('portal_app_declare',{p_device:dev,p_session:S.session.id,p_method:paySel});}catch(e){}}
 async function loadPay(){const dev=getDev();if(!dev||!S)return;
   try{const r=await sb.rpc('portal_app_pay_status',{p_device:dev,p_session:S.session.id});if(r.data&&r.data.ok)payInfo=r.data;}catch(e){}}
@@ -414,10 +449,10 @@ async function startLive(){tview='live';tsub='me';view='app';render();
 const liveOpen=()=>view==='app'&&tonight&&tview==='live'&&!resultsOpen;
 setInterval(async()=>{if(!liveOpen()||document.hidden)return;
   try{const s=await sb.from('sessions').select('status').eq('id',S.session.id).single();
-    if(s.data&&s.data.status==='ended'){stopLive();tonight=false;await refreshHome();try{await loadHistory();}catch(e){}render();toast('Tonight\'s session has ended. Thanks for playing.');return;}
+    if(s.data&&s.data.status==='ended'){stopLive();tonight=false;await refreshHome();await loadPass();try{await loadHistory();}catch(e){}render();toast('Tonight\'s session has ended. Thanks for playing.');return;}
     await loadPay();await loadLive();update();}catch(e){}},180000);
 document.addEventListener('visibilitychange',async()=>{if(document.hidden||view!=='app')return;
-  try{if(liveOpen()){await loadPay();await loadLive();update();}else{await refreshHome();render();}}catch(e){}});
+  try{if(liveOpen()){await loadPay();await loadLive();update();}else{await refreshHome();await loadPass();render();}}catch(e){}});
 
 /* ---------- court logic (same as the TV) ---------- */
 const social=()=>S.session.type==='social';
@@ -458,7 +493,7 @@ function teamsOf(c){const s=slots(c),mine=s.indexOf(me.id),mySide=mine<2?[0,1]:[
 /* ---------- small cards ---------- */
 function payCard(){
   if(!payInfo)return '';
-  if(payInfo.paid)return `<div class="card" style="display:flex;gap:10px;align-items:center"><b style="font-size:22px;color:#4F5E0A">✓</b><div><b>Payment confirmed</b><div style="font-size:14px;color:var(--muted)">${esc(MNAME[payInfo.method]||payInfo.method||'')}</div></div></div>`;
+  if(payInfo.paid)return `<div class="card" style="display:flex;gap:10px;align-items:center"><b style="font-size:22px;color:#4F5E0A">✓</b><div><b>${payInfo.method==='pass'?'Free session applied':'Payment confirmed'}</b><div style="font-size:14px;color:var(--muted)">${esc(MNAME[payInfo.method]||payInfo.method||'')}</div></div></div>`;
   if(payInfo.declared)return `<div class="card" style="background:#F1EADB;border-color:#E3D3B4"><b>Waiting for confirmation</b><div style="font-size:15px">You said: ${esc(MNAME[payInfo.declared]||payInfo.declared)}. An organiser will confirm soon.</div></div>`;
   return `<div class="card" style="background:#F1EADB;border-color:#E3D3B4"><b>Payment not recorded yet</b><div style="font-size:15px">Talk to an organiser if you've already paid.</div></div>`;
 }
@@ -489,6 +524,8 @@ function alertsMe(){
       :push==='off'?'<button class="b" data-act="pushon">Turn on alerts</button>':''}</div>`;
 }
 const loadingCard=()=>`<div class="card"><p style="margin:0">${histErr?'Could not load the stats. Check your internet, then open the app again.':'Loading stats…'}</p></div>`;
+const rwHTML=r=>`<div class="rw ${esc(r.kind)}"><span class="rwi">${r.kind==='free'?'🎟':r.kind==='half'?'½':'🎁'}</span><div><b>${esc(r.label)}</b>
+  <div style="font-size:14px">${r.source==='winner'?'For finishing #1':r.source==='card'?'From your Pass':'From the organisers'} · show an organiser when you pay</div></div></div>`;
 
 /* ---------- ADD TO HOME SCREEN (first page after scanning the QR) ---------- */
 function installV(){
@@ -506,7 +543,7 @@ function installV(){
   return `${topLogo()}<div style="text-align:center;margin-top:2vh">
     <img src="/apple-touch-icon.png" alt="" style="width:84px;height:84px;border-radius:20px;border:1px solid var(--line);display:block;margin:0 auto" onerror="this.remove()">
     <div class="ser" style="font-size:30px;line-height:1.15;margin-top:12px">Add Aftershift to your Home Screen</div>
-    <p style="font-size:16px;margin:8px 0 0">Do this once. After that, just open the app for every session: your ticket, queue and court alerts are all there. No more scanning.</p></div>
+    <p style="font-size:16px;margin:8px 0 0">Do this once. After that, just open the app for every session: your ticket, queue, Pass and court alerts are all there. No more scanning.</p></div>
     ${how}
     <div style="text-align:center;margin-top:22px"><button class="link" data-act="noapp">Continue without the app</button>
     <div style="font-size:13px;color:var(--muted)">You can still pay and join, but you won't get lock screen alerts.</div></div>`;
@@ -515,18 +552,27 @@ function installV(){
 /* ---------- HOME ---------- */
 function todayCard(){
   if(!S)return `<div class="card"><div class="lb">Today</div><div style="font-size:16px;margin-top:4px">No session for you today. When an organiser adds you to a session, it shows up here on the day.</div></div>`;
-  const P_=S.payment||{},st=payInfo&&payInfo.paid?'✓ Payment confirmed':payInfo&&payInfo.declared?'Payment waiting for confirmation':'Not paid yet';
+  const P_=S.payment||{},st=payInfo&&payInfo.paid?(payInfo.method==='pass'?'✓ Free session applied':'✓ Payment confirmed'):payInfo&&payInfo.declared?'Payment waiting for confirmation':'Not paid yet';
   return `<div class="card" style="background:var(--ink);border-color:var(--ink);color:#fff"><div class="lb" style="color:#C2D437">${S.session.status==='live'?'● Live now':'Today'} · You're on the list</div>
     <div class="ser" style="font-size:28px;line-height:1.15;margin-top:4px">${esc(S.session.label||'Aftershift session')}</div>
     <div style="color:#E1E0DE;font-size:15px">${fmtDate(S.session.date,true)}${P_.session_time?' · '+esc(P_.session_time):''}</div>
     <div style="color:#E1E0DE;font-size:15px;margin-top:6px">${st}</div>
     <div style="margin-top:12px"><button class="b" data-act="tonight">Open today's session</button></div></div>`;
 }
+function passMini(){
+  if(!passData)return '';const d=passData,n=d.ready.length;
+  const next=(d.defs||[]).filter(x=>Number(x.ball)>d.balls).sort((a,b)=>a.ball-b.ball)[0];
+  return `<div class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer" data-act="tab" data-v="pass" role="button">
+    <div class="pball" style="width:52px;flex:none">${d.balls?BALL.on:BALL.off}</div>
+    <div class="grow"><div class="lb">Aftershift Pass · Card ${d.card}</div><b style="font-size:17px">${d.balls} of 10 balls</b>
+      ${n?`<div style="color:#4F5E0A;font-weight:800;font-size:15px">🎟 ${n} reward${n>1?'s':''} ready to use</div>`:next?`<div style="font-size:14px;color:var(--muted)">${next.ball-d.balls} more to ${esc(next.label)}</div>`:''}</div>
+    <span style="font-size:22px;color:var(--muted)">›</span></div>`;
+}
 function lastResultCard(){
   if(!histReady)return '';
   const s=mySessions()[0];if(!s)return '';
   const div=myDivIn(s.id),rows=standingsOf(sessGames(s.id),div),ranked=rows.filter(r=>!r.org),i=ranked.findIndex(r=>r.id===me.id);
-  const line=isOrg(me.id)?'Organiser · not ranked':i===0&&isOpenPlay(s)?'🎟 You won! Your next session is free.':i>=0?`You finished ${ordinal(i+1)} of ${ranked.length}`:'';
+  const line=isOrg(me.id)?'Organiser · not ranked':i===0&&isOpenPlay(s)?'🎟 You won! Free session earned.':i>=0?`You finished ${ordinal(i+1)} of ${ranked.length}`:'';
   const mini=[1,0,2].map(k=>{const r=ranked[k];if(!r)return '';return `<div><span class="podav" style="border-color:${RIM[k]}">${av(pl(r.id),k===0?48:38)}</span><div>${k+1} · ${esc(first(pl(r.id).name))}</div></div>`;}).join('');
   return `<div class="card"><div class="lb">Last session · Final results</div>
     <div class="ser" style="font-size:24px;line-height:1.15;margin-top:4px">${esc(s.label||'Aftershift session')}</div>
@@ -550,7 +596,7 @@ function homeV(){
       ${line?`<div style="font-size:15px;margin-top:12px">${line}</div><button class="link" style="padding-left:0" data-act="tab" data-v="ranks">See the monthly ranks →</button>`:''}</div>`;}
   return `${topLogo()}<div style="display:flex;align-items:center;gap:12px">${av(pl(me.id),56)}<div style="flex:1;min-width:0"><div class="ser" style="font-size:30px;line-height:1.1">Hi ${esc(first(me.name))}</div>
     <div style="font-size:14px;color:var(--muted)">${DIVN[myDivision()]} · Aftershift Pickleclub</div></div></div>
-    ${todayCard()}${lastResultCard()}${upcomingCard()}${stats}${installCard()}${alertsCard()}`;
+    ${todayCard()}${passMini()}${lastResultCard()}${upcomingCard()}${stats}${installCard()}${alertsCard()}`;
 }
 
 /* ---------- FINAL RESULTS (one session) ---------- */
@@ -565,7 +611,7 @@ function resultsV(){
   else if(mine)you=`<div class="card" style="background:var(--next);border-color:var(--lime)"><div class="lb">Your night</div>
     <div class="ser" style="font-size:26px;line-height:1.15;margin-top:2px">${i===0?'You won the night!':'You finished '+ordinal(i+1)}</div>
     <div style="font-size:15px;color:var(--muted)">${mine.w} wins, ${mine.l} losses · ${mine.pct}% · ${mine.d>0?'+':''}${mine.d} points · out of ${ranked.length}</div>
-    ${i===0&&free?'<div class="freepass" style="margin:10px 0 0">🎟 Your next session is free</div>':''}</div>`;
+    ${i===0&&free?'<div class="freepass" style="margin:10px 0 0">🎟 Free session earned · see your Pass</div>':''}</div>`;
   else{const other=myDivIn(resSid);if(other!==resDiv&&divs.includes(other))you=`<div class="card"><div style="font-size:15px">You played in ${DIVN[other]}. <button class="link" style="padding:0;min-height:0" data-act="resdiv" data-v="${other}">Show ${DIVN[other]}</button></div></div>`;}
   /* COMMENDATION: shown here once commendations are built and approved (item 5) */
   return `${backBar('rback')}
@@ -611,12 +657,40 @@ function photosV(){
       :'<div class="card">No albums added yet.</div>'}`;
 }
 
-/* ---------- PASS (coming soon) ---------- */
+/* ---------- THE AFTERSHIFT PASS ---------- */
 function passV(){
+  if(!passData)return `${topLogo()}<div class="ser" style="font-size:30px">The Aftershift Pass</div><div class="card">Loading your Pass…</div>`;
+  const d=passData,defs=d.defs||[];
+  const tagFor=b=>{const r=defs.find(x=>Number(x.ball)===b);if(!r)return null;
+    return {cls:r.kind,txt:r.kind==='free'?'FREE':r.kind==='half'?'½ OFF':String(r.label||'Reward')};};
+  const next=defs.filter(x=>Number(x.ball)>d.balls).sort((a,b)=>a.ball-b.ball)[0];
+  let cells='';
+  for(let i=1;i<=10;i++){const on=i<=d.balls,t=tagFor(i);
+    cells+=`<div class="cell">${on?BALL.on:BALL.off}${t?`<span class="ptag ${esc(t.cls)}">${esc(t.txt)}</span>`:(!on?`<span class="pnum">${i}</span>`:'')}</div>`;}
+  const left=next?Number(next.ball)-d.balls:0;
   return `${topLogo()}<div class="ser" style="font-size:30px">The Aftershift Pass</div>
-    <div class="card"><div class="lb">Coming soon</div><div class="stamps">${'<i></i>'.repeat(10)}</div>
-      <p style="margin:0;font-size:15px">You'll get <b>1 stamp</b> for every session you attend. <b>10 stamps = 1 free session.</b></p>
-      <p style="margin:10px 0 0;font-size:15px">Finish <b>#1 in your division at open play</b> and your next session is free.</p></div>`;
+    ${d.total>0&&d.balls===0?`<div class="card" style="background:var(--next);border-color:var(--lime)"><b style="font-size:17px">🎉 Card ${d.card-1} complete!</b><div style="font-size:15px">Your new card has started. Keep coming to fill it up.</div></div>`:''}
+    <div class="card"><div style="display:flex;align-items:baseline;gap:8px"><div class="lb grow">Card ${d.card}</div><b style="font-size:17px">${d.balls} of 10</b></div>
+      <div class="pbar"><i style="width:${d.balls*10}%"></i></div>
+      <div class="pgrid">${cells}</div>
+      <div style="font-size:16px">${next?`<b>${left}</b> more session${left===1?'':'s'} to <b>${esc(next.label)}</b>`:'Ball 10 completes your card.'}</div>
+      ${d.last?`<div class="k" style="margin-top:6px">Last ball: ${fmtDate(d.last.date)} · ${esc(d.last.label||'Session')}</div>`:''}</div>
+    <div class="lb" style="margin-top:20px">Rewards ready to use</div>
+    ${d.ready.length?d.ready.map(rwHTML).join(''):'<div class="card" style="margin-top:8px"><p style="margin:0;font-size:15px">Nothing yet. Your rewards appear here as you fill your card.</p></div>'}
+    <div class="card"><div class="lb">How it works</div>
+      <ul style="margin:8px 0 0;padding-left:20px;font-size:15px;line-height:1.7">
+        <li>You get <b>1 ball</b> for every session you attend.</li>
+        ${defs.slice().sort((a,b)=>a.ball-b.ball).map(r=>`<li>Ball ${Number(r.ball)}: <b>${esc(r.label)}</b></li>`).join('')}
+        <li>At 10 balls your card is complete and a new card starts.</li>
+        <li>Finish <b>#1 in your division at open play</b> and you earn a free session.</li>
+        <li>Rewards don't expire. Show an organiser when you pay.</li></ul></div>`;
+}
+function celebrateV(){
+  const r=passData&&passData.ready.find(x=>!x.seen);if(!r)return '';
+  return `<div class="modal"><div class="card"><div class="popball">${BALL.on}</div>
+    <div class="ser" style="font-size:28px;line-height:1.15;margin-top:6px">You've earned<br>${esc(r.label)}!</div>
+    <p style="font-size:15px;margin:8px 0 16px">${r.source==='winner'?'For finishing #1. Well played!':'From your Aftershift Pass.'} Show an organiser when you pay at any session.</p>
+    <button class="b" data-act="seen">Nice!</button></div></div>`;
 }
 
 /* ---------- ME ---------- */
@@ -640,14 +714,17 @@ function meV(){
 }
 
 /* ---------- SESSION TICKET (first time from the QR, or today's session in the app) ---------- */
-function ticketV(SS,first){
+function ticketV(SS,firstTime){
   const P_=SS.payment||{},s=SS.session,org=P_.organisers||[];
   const bank=[['Bank',P_.bank_name],['Account name',P_.account_name],['Account number',P_.account_no],['IBAN',P_.iban]].filter(x=>x[1]);
   const kv=[['Venue',P_.venue],['Division',P_.division_note],['Court rate',P_.court_rate],['W/ paddle rent',P_.paddle_rate]].filter(x=>x[1]);
-  const opts=[...(P_.ziina_url?[['ziina','Paid through Ziina','Using the Ziina link above']]:[]),
+  const opts=[...(!firstTime&&hasFreeReady()?[['pass','Using my free session','From your Aftershift Pass']]:[]),
+    ...(P_.ziina_url?[['ziina','Paid through Ziina','Using the Ziina link above']]:[]),
     ['bank','Paid by bank transfer','Send your receipt to an organiser'],['cash','Paying cash','Hand it to an organiser at check-in']];
-  return `${first?topLogo():backBar('tback')}
-  ${first?'':`<div class="card" style="background:var(--next);border-color:var(--lime);display:flex;gap:10px;align-items:center">${av(pl(me.id),40)}<div><b>Hi ${esc(window.firstName||first||'')}${esc(me?String(me.name).split(' ')[0]:'')}, you're on the list</b><div style="font-size:14px;color:var(--muted)">Pay below, then join the session.</div></div></div>`}
+  const ready=!firstTime&&passData?passData.ready:[];
+  return `${firstTime?topLogo():backBar('tback')}
+  ${firstTime?'':`<div class="card" style="background:var(--next);border-color:var(--lime);display:flex;gap:10px;align-items:center">${av(pl(me.id),40)}<div><b>Hi ${esc(first(me.name))}, you're on the list</b><div style="font-size:14px;color:var(--muted)">Pay below, then join the session.</div></div></div>`}
+  ${ready.length?`<div class="lb" style="margin-top:16px">Your rewards</div>${ready.map(rwHTML).join('')}`:''}
   <div class="card" style="padding:0;overflow:hidden"><div style="background:var(--ink);color:#fff;padding:16px"><div class="lb" style="color:#C2D437">Your session ticket</div>
     <div class="ser" style="font-size:28px;line-height:1.15;margin-top:4px">${esc(s.label||'Aftershift session')}</div>
     <div style="color:#E1E0DE;font-size:16px">${fmtDate(s.date)}${P_.session_time?' · '+esc(P_.session_time):''}</div></div>
@@ -663,7 +740,7 @@ function ticketV(SS,first){
     ${opts.map(([k,l,sub])=>`<button class="opt ${paySel===k?'on':''}" data-act="paysel" data-v="${k}"><span class="tick">${paySel===k?'✓':''}</span><span><b>${l}</b><small>${sub}</small></span></button>`).join('')}
     ${payErr?'<p class="err" style="text-align:left">Choose how you paid first.</p>':''}
     <div style="font-size:14px;color:var(--muted);margin-top:10px">An organiser confirms your payment once it arrives.</div></div>
-  <div style="margin-top:16px"><button class="b" data-act="${first?'qjoin':'tjoin'}">Already paid? Join the session now</button></div>`;
+  <div style="margin-top:16px"><button class="b" data-act="${firstTime?'qjoin':'tjoin'}">Already paid? Join the session now</button></div>`;
 }
 function hero(){
   const s=myState();
@@ -713,7 +790,7 @@ function msgV(title,body){return `${topLogo()}<div style="text-align:center;marg
 function welcomeV(){return `<div style="margin-top:6vh">${LOGO()}</div><div style="text-align:center;margin-top:5vh"><div class="ser" style="font-size:32px">Welcome to Aftershift</div>
   <p style="font-size:16px">Sign in once at a session: scan tonight's QR and enter your PIN.</p></div>
   <div style="margin-top:16px"><button class="b" data-act="scan">📷 Scan tonight's QR</button></div>
-  <p style="font-size:14px;color:var(--muted);text-align:center;margin-top:14px">Ask an organiser for the QR. After this, the app remembers you: your profile, ranks, photos and sessions are always here.</p>`;}
+  <p style="font-size:14px;color:var(--muted);text-align:center;margin-top:14px">Ask an organiser for the QR. After this, the app remembers you: your profile, ranks, Pass, photos and sessions are always here.</p>`;}
 function scanV(){return `${backBar('scanstop')}
   <div class="ser" style="font-size:28px;margin:12px 0 10px;text-align:center">Point at tonight's QR</div>
   <div style="border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1/1"><video id="cam" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover"></video></div>
@@ -751,7 +828,7 @@ function render(){
   else if(view==='app'){
     if(resultsOpen)h=resultsV();
     else if(tonight&&S)h=tview==='ticket'?ticketV(S,false):liveV();
-    else{h={home:homeV,ranks:ranksV,photos:photosV,pass:passV,me:meV}[tab]();$('#navwrap').innerHTML=nav();}
+    else{h={home:homeV,ranks:ranksV,photos:photosV,pass:passV,me:meV}[tab]()+celebrateV();$('#navwrap').innerHTML=nav();}
   }
   else h='<p style="text-align:center;margin-top:30vh">Loading…</p>';
   $('#app').innerHTML=h;
@@ -767,7 +844,8 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
       el.textContent='✓';setTimeout(()=>el.textContent='Copy',1400);break;}
     case 'noapp': store(NOAPP,'1');await proceed();break;
     case 'install': if(deferredInstall){deferredInstall.prompt();try{await deferredInstall.userChoice;}catch(_){}deferredInstall=null;render();}break;
-    case 'tab': tab=d.v;resultsOpen=false;render();scrollTo(0,0);break;
+    case 'tab': tab=d.v;resultsOpen=false;render();scrollTo(0,0);if(tab==='pass'){await loadPass();render();}break;
+    case 'seen': {if(passData)passData.ready.forEach(r=>r.seen=true);render();try{await sb.rpc('portal_pass_seen',{p_device:getDev()});}catch(e){}break;}
     case 'rdiv': rDiv=d.v;render();break;
     case 'results': resSid=Number(d.sid);resDiv=null;resultsOpen=true;render();scrollTo(0,0);break;
     case 'rback': resultsOpen=false;render();scrollTo(0,0);break;
@@ -792,7 +870,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
     case 'yes': await afterConfirm();break;
     case 'key': if(d.v==='⌫')pin=pin.slice(0,-1);else if(pin.length<4)pin+=d.v;render();if(pin.length===4)await onPin();break;
     case 'notme': {await disablePush();const dev=getDev();if(dev)await sb.rpc('portal_logout',{p_device:dev});setDev(null);stopLive();
-      me=null;S=null;payInfo=null;tonight=false;resultsOpen=false;tab='home';
+      me=null;S=null;payInfo=null;passData=null;tonight=false;resultsOpen=false;tab='home';
       if(URL_TOKEN)await openToken(URL_TOKEN);else{view='welcome';render();}break;}
     case 'pushon': await enablePush();break;
     case 'pushoff': await disablePush();render();toast('Alerts are off');break;
