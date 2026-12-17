@@ -6,6 +6,8 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#EEEDEC">
 <link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Aftershift">
@@ -17,9 +19,11 @@
   --serif:"DM Serif Display",Georgia,serif;--sans:"Manrope",system-ui,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(--sans);-webkit-text-size-adjust:100%}
-.wrap{max-width:460px;margin:0 auto;padding:18px 16px 110px}
+.wrap{max-width:460px;margin:0 auto;padding:14px 16px 110px}
 .logo{height:50px;width:auto;display:block;margin:0 auto}
 .logo.sm{height:30px;margin:0}
+.topl{display:flex;justify-content:center;padding:2px 0 12px}
+.topl .logo{height:38px}
 .ser{font-family:var(--serif);font-weight:400}
 .lb{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:800}
 .k{font-size:13px;color:var(--muted)}
@@ -41,7 +45,8 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(-
 .opt.on .tick{background:var(--lime);border-color:var(--lime)}
 .opt b{display:block;font-size:16px}
 .opt small{display:block;color:var(--muted);font-size:14px}
-.av{border-radius:50%;flex:none;background:#E1E0DE center/cover;color:var(--muted);font-weight:800;display:inline-grid;place-items:center}
+.av{position:relative;overflow:hidden;border-radius:50%;flex:none;background:#E1E0DE;color:var(--muted);font-weight:800;display:inline-grid;place-items:center;vertical-align:middle}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .pp{border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;font:800 14px var(--sans);color:var(--ink);cursor:pointer}
 .dots{display:flex;gap:16px;justify-content:center;margin:14px 0}
@@ -51,7 +56,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(-
 .key{border:0;background:#fff;border-radius:14px;padding:16px 0;font:800 24px var(--sans);color:var(--ink);cursor:pointer}
 .err{color:var(--red);font-weight:800;text-align:center;margin:8px 0 0}
 .nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 0 calc(8px + env(safe-area-inset-bottom));z-index:10}
-.nav button{border:0;background:none;font:800 12px var(--sans);color:var(--muted);padding:8px 0;cursor:pointer}
+.nav button{border:0;background:none;font:800 12px var(--sans);color:var(--muted);padding:8px 0;cursor:pointer;min-height:44px}
 .nav button.on{color:var(--ink)}
 .nav button.on span{background:var(--lime);border-radius:999px;padding:0 10px}
 .alert{background:var(--ink);color:#fff;border-radius:16px;padding:14px 16px;margin-top:12px;display:flex;gap:10px;align-items:flex-start}
@@ -64,52 +69,110 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(-
 .wl{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:#fff;margin-top:6px;font-size:16px;font-weight:800}
 .wl.mine{background:var(--next);border-color:var(--lime)}
 .lr{display:grid;grid-template-columns:28px 1fr 52px 50px;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid #E1E0DE;font-size:15px}
+.lr:first-child{border-top:0}
 .lr.mine{background:var(--next)}
-.link{border:0;background:none;color:var(--muted);font:800 14px var(--sans);text-decoration:underline;cursor:pointer;padding:6px}
+.link{border:0;background:none;color:var(--muted);font:800 14px var(--sans);text-decoration:underline;cursor:pointer;padding:6px;min-height:44px}
 .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:30;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
-.steps{margin:6px 0 0;padding-left:20px;font-size:15px}
-.steps li{margin:4px 0}
+.steps{margin:6px 0 0;padding-left:22px;font-size:16px}
+.steps li{margin:8px 0}
+.shr{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:#E1E0DE;font-weight:800;vertical-align:middle}
+.seg{display:flex;gap:4px;background:#E1E0DE;border-radius:999px;padding:4px;margin:14px 0 0}
+.seg button{flex:1;border:0;background:none;border-radius:999px;padding:10px 6px;font:800 13px var(--sans);color:var(--muted);cursor:pointer;min-height:44px}
+.seg button.on{background:var(--lime);color:var(--ink)}
+select{font:500 16px var(--sans);color:var(--ink);background:#fff;border:1.5px solid #C4C1BA;border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+.pod{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:8px;align-items:end;margin-top:16px}
+.pod>div{text-align:center;min-width:0}
+.podav{display:inline-block;border:3px solid;border-radius:50%;padding:2px;background:#fff;line-height:0}
+.podn{font-weight:800;font-size:14px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.podc{border-radius:12px 12px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:6px;color:var(--ink);padding:4px}
+.podc b{font-size:24px;line-height:1}
+.podc span{font-size:12px;font-weight:800}
+.freepass{display:inline-block;background:var(--ink);color:#C2D437;font-size:12px;font-weight:800;border-radius:999px;padding:3px 9px;margin-bottom:6px;line-height:1.3}
+.mini{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:12px 0 4px}
+.mini div{text-align:center;font-size:13px;font-weight:800;min-width:0}
+.stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.stat3 div{background:#F7F6F4;border-radius:12px;padding:10px 6px;text-align:center}
+.stat3 b{display:block;font-size:24px;line-height:1.2}
+.stat3 span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.cover{position:relative;aspect-ratio:16/9;background:#fff;display:grid;place-items:center;text-align:center;border-bottom:1px solid var(--line)}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover-t{position:relative;z-index:1;padding:8px 16px;border-radius:12px;display:flex;flex-direction:column;gap:4px;font-family:var(--serif)}
+.cover-t span{color:#8E9C22;font-size:16px}
+.cover-t b{color:#4F5E0A;font-weight:400;font-size:24px;text-transform:uppercase;letter-spacing:.06em;line-height:1.1}
+.cover:has(img) .cover-t{background:rgba(23,23,21,.55)}
+.cover:has(img) .cover-t span{color:#C2D437}
+.cover:has(img) .cover-t b{color:#fff}
+.tag{display:inline-block;background:var(--next);color:#4F5E0A;border-radius:999px;padding:2px 10px;font-weight:800;font-size:13px;margin-bottom:6px}
+.stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:12px 0}
+.stamps i{aspect-ratio:1;border-radius:50%;border:2px dashed var(--line2);display:block}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"><p style="text-align:center;margin-top:30vh">Loading…</p></div>
 <div id="navwrap"></div>
 <div class="toast" id="toast"></div>
+<script src="data.js"></script>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const SUPABASE_URL='https://wczulosdzoewznxlawfj.supabase.co';
 const SUPABASE_KEY='sb_publishable_ZPRnMslT6BWplkRvVaiRXA_PUh-bQlO';
 const GAME_SECONDS=600;
+const MIN_GP=5;                                  // games needed in a month to get a monthly rank
+const STATS_START='2026-10';                     // monthly ranks start here, same as the website
+const ALWAYS_ORG=['jes','bon','jared','paul'];   // same as the website: shown with /O, never ranked
 const sb=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
-const token=new URLSearchParams(location.search).get('s')||'';
-const DKEY='aspc-device',PKEY='aspc-pay-'+token,HKEY='aspc-push-hide';
+const DKEY='aspc-device',HKEY='aspc-push-hide',NOAPP='aspc-noapp';
+const URL_TOKEN=new URLSearchParams(location.search).get('s')||'';
 const MNAME={cash:'Cash',bank:'Bank transfer',ziina:'Ziina'};
+const DIVN={regular:'Regular',ascend:'Ascend',social:'Social play'};
+/* podium colours: rim (photo ring) and block, for 1st, 2nd, 3rd */
+const RIM=['#9FAE1E','#A9A7A1','#B98A63'],FILL=['#B5C42F','#E1E0DE','#EBD9C8'],HGT=[92,68,54];
 
 const LOGO=cls=>`<svg class="logo ${cls||''}" viewBox="0 0 400 168" role="img" aria-label="Aftershift Pickleclub"><g fill="#24211C"><polygon points="150,22 200,17 200,26"/><polygon points="118,43 198,38 198,48"/><polygon points="146,64 202,58 202,67"/></g><circle fill="#A9BC2A" cx="240" cy="40" r="34"/><g fill="#EEEDEC"><ellipse cx="232" cy="19" rx="6" ry="5"/><ellipse cx="258" cy="27" rx="5" ry="6" transform="rotate(20 258 27)"/><ellipse cx="218" cy="38" rx="5" ry="6" transform="rotate(-15 218 38)"/><circle cx="241" cy="45" r="6"/><ellipse cx="225" cy="60" rx="6" ry="5"/><ellipse cx="258" cy="57" rx="5" ry="6" transform="rotate(25 258 57)"/></g><text fill="#24211C" x="206" y="122" text-anchor="middle" font-size="31" letter-spacing="12" font-family="Manrope,sans-serif" font-weight="800">AFTERSHIFT</text><g stroke="#A9BC2A" stroke-width="3" stroke-linecap="round"><line x1="36" y1="153" x2="78" y2="153"/><line x1="334" y1="153" x2="376" y2="153"/></g><text fill="#8E9C22" x="210" y="160" text-anchor="middle" font-size="19" letter-spacing="10" font-family="Manrope,sans-serif" font-weight="800">PICKLECLUB</text></svg>`;
+const topLogo=()=>`<div class="topl">${LOGO()}</div>`;
+const backBar=act=>`<div style="display:flex;align-items:center;gap:8px"><button class="link" data-act="${act}">← Back</button><span style="flex:1"></span>${LOGO('sm')}</div>`;
 
-let S=null,me=null,view='loading',tab='home',pick=null,pin='',pinFirst='',msg='',payErr=false,payInfo=null;
-let PL={},courts=[],sp={},matches=[],orgs=new Set(),lastKey=null,alertMsg=null,chan=null;
-let push='checking';
+let view='loading',tab='home',msg='',me=null,S=null,upcoming=[],payInfo=null,paySel=null,payErr=false,installed=false;
+let Q=null,pick=null,pin='',pinFirst='';
+let P={},allM=[],SESS={},histReady=false,histErr=false,rMonth=null,rDiv=null;
+let resultsOpen=false,resSid=null,resDiv=null;
+let tonight=false,tview='ticket',tsub='me',courts=[],sp={},tm=[],chan=null,lastKey=null,alertMsg=null;
+let push='checking',deferredInstall=null,stream=null,scanTimer=null,prevView='welcome';
+
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
 const read=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const getDev=()=>read(DKEY),setDev=v=>store(DKEY,v);
-let paySel=read(PKEY),pushHide=read(HKEY)==='1';
+const payKey=sid=>'aspc-app-pay-'+sid;
+let pushHide=read(HKEY)==='1';
 const ms=t=>t?new Date(t).getTime():0;
 const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
-const nm=id=>esc((PL[id]||{name:id}).name);
-function toast(m){const t=$('#toast');t.textContent=m;t.className='toast show';clearTimeout(t._h);t._h=setTimeout(()=>t.className='toast',2600);}
-function av(p,s){p=p||{};const st=`width:${s}px;height:${s}px;font-size:${Math.round(s*.34)}px;`;
-  return p.photo?`<span class="av" style="${st}background-image:url('${esc(p.photo)}')"></span>`:`<span class="av" style="${st}">${esc((p.name||'?').slice(0,2).toUpperCase())}</span>`;}
-function fmtDate(iso){const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});}
+const first=n=>String(n||'').trim().split(/\s+/)[0]||'';
+const ymd=d=>String(d||'').slice(0,10);
+const ordinal=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);};
+function toast(m){const t=$('#toast');t.textContent=m;t.className='toast show';clearTimeout(t._h);t._h=setTimeout(()=>t.className='toast',2800);}
+function fmtDate(iso,long){const[y,m,d]=ymd(iso).split('-').map(Number);
+  return new Date(y,m-1,d).toLocaleDateString('en-US',long?{weekday:'long',month:'long',day:'numeric'}:{weekday:'short',month:'short',day:'numeric'});}
+const monthLabel=m=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});};
+const pl=id=>P[id]||{id,name:id};
+const nmP=id=>esc(pl(id).name);
+const isOrg=id=>!!(P[id]&&P[id].organiser);
+/* photo: admin photo first, then photos/<id>.jpg like the website, then initials */
+function av(p,s){p=p||{};const src=p.photo||(p.id?`photos/${p.id}.jpg`:'');
+  return `<span class="av" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.34)}px">${esc(String(p.name||'?').slice(0,2).toUpperCase())}${src?`<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>`;}
+function addPlayers(list){(list||[]).forEach(p=>{const o=P[p.id]||{};
+  P[p.id]={...o,id:p.id,name:p.name||o.name,photo:p.photo||o.photo||'',division:p.division||o.division,organiser:o.organiser||ALWAYS_ORG.includes(String(p.name||'').trim().toLowerCase())};});}
+const albumFor=date=>(typeof ALBUMS!=='undefined'?ALBUMS:[]).find(a=>ymd(a.date)===ymd(date));
 
-/* ---------- court alerts (push notifications) ---------- */
+/* ---------- install + court alerts ---------- */
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
 const iosVer=()=>{const m=navigator.userAgent.match(/OS (\d+)_(\d+)/);return m?Number(m[1])+Number(m[2])/100:99;};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('sw',e));
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(view==='install'||view==='app')render();});
+addEventListener('appinstalled',()=>{deferredInstall=null;installed=true;toast('Aftershift app installed');render();});
 const swReady=()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,r)=>setTimeout(()=>r(new Error('Alerts could not start on this phone')),6000))]);
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0));};
 async function checkPush(){
@@ -142,27 +205,182 @@ async function disablePush(){
   if(push==='on')push='off';
 }
 
-/* ---------- start ---------- */
-async function start(){
-  if(!token){view='expired';return render();}
-  const r=await sb.rpc('portal_session',{p_token:token});
-  if(r.error){view='error';msg=r.error.message;return render();}
-  S=r.data;if(!S.ok){view='expired';return render();}
-  S.players.forEach(p=>PL[p.id]=p);
-  const dev=getDev();
-  if(dev){const m=await sb.rpc('portal_me',{p_device:dev});if(m.data&&m.data.ok)me=m.data;else setDev(null);}
-  view='ticket';render();
+/* ---------- scan tonight's QR inside the app (only if the app was opened without one) ---------- */
+function loadJsQR(){return window.jsQR?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load the scanner. Check your internet.'));document.head.appendChild(s);});}
+function qrToken(s){try{const u=new URL(s,location.origin);if(u.origin===location.origin&&/\/(play|app)\.html$/.test(u.pathname))return u.searchParams.get('s');}catch(e){}return null;}
+function stopScan(){clearTimeout(scanTimer);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}}
+async function startScan(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast("This phone can't scan here. Use the camera app instead.");return;}
+  prevView=view;view='scan';render();
+  try{
+    await loadJsQR();
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+    const v=$('#cam');if(!v){stopScan();return;}
+    v.srcObject=stream;await v.play();
+    const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
+    const tick=()=>{if(view!=='scan')return;
+      if(v.readyState>=2&&v.videoWidth){const w=480,h=Math.round(v.videoHeight*480/v.videoWidth);c.width=w;c.height=h;x.drawImage(v,0,0,w,h);
+        const code=window.jsQR(x.getImageData(0,0,w,h).data,w,h);
+        if(code&&code.data){const t=qrToken(code.data);if(t){stopScan();openToken(t);return;}}}
+      scanTimer=setTimeout(tick,250);};
+    tick();
+  }catch(e){console.error(e);stopScan();view=prevView;render();
+    toast(e&&e.name==='NotAllowedError'?'Allow the camera to scan the QR':(e&&e.message)||'Could not open the camera');}
 }
-async function refreshSession(){const r=await sb.rpc('portal_session',{p_token:token});
-  if(r.data&&r.data.ok){S=r.data;S.players.forEach(p=>PL[p.id]=p);return true;}view='expired';return false;}
 
-/* ---------- payment (player says how they paid; organisers confirm) ---------- */
-async function declarePay(){const dev=getDev();if(!paySel||!dev)return;
-  try{await sb.rpc('portal_declare_payment',{p_token:token,p_device:dev,p_method:paySel});}catch(e){}}
-async function loadPay(){const dev=getDev();if(!dev)return;
-  try{const r=await sb.rpc('portal_payment_status',{p_token:token,p_device:dev});if(r.data&&r.data.ok)payInfo=r.data;}catch(e){}}
+/* ---------- start ----------
+   1. From the QR in the browser → "Add to Home Screen" page first
+   2. Signed-in phone → the app (today's session opens by itself when they came from the QR)
+   3. Not signed in → tonight's ticket → name → PIN                                         */
+async function start(){
+  if(!standalone()&&!read(NOAPP)&&(URL_TOKEN||!getDev())){view='install';return render();}
+  return proceed();
+}
+async function proceed(){
+  if(getDev())return boot(!!URL_TOKEN);
+  if(URL_TOKEN)return openToken(URL_TOKEN);
+  view='welcome';render();
+}
+async function refreshHome(){
+  const r=await sb.rpc('portal_app_home',{p_device:getDev()});
+  if(r.error)throw r.error;
+  if(!r.data||!r.data.ok)return false;
+  me=r.data.player;addPlayers([me]);upcoming=r.data.upcoming||[];S=r.data.session;
+  if(S){addPlayers(S.players);paySel=read(payKey(S.session.id));await loadPay();}else{payInfo=null;tonight=false;}
+  return true;
+}
+async function boot(openToday){
+  if(!getDev()){view='welcome';return render();}
+  try{if(!await refreshHome()){setDev(null);return URL_TOKEN?openToken(URL_TOKEN):(view='welcome',render());}}
+  catch(e){console.error(e);view='error';msg=e.message||'';return render();}
+  view='app';
+  checkPush().then(()=>{if(view==='app')render();});
+  if(!histReady)loadHistory().then(()=>{if(view==='app')render();}).catch(e=>{console.error(e);histErr=true;if(view==='app')render();});
+  if(openToday&&S){
+    tonight=true;
+    if(paySel&&!(payInfo&&(payInfo.paid||payInfo.declared))){await declarePay();await loadPay();}
+    if(payInfo&&(payInfo.paid||payInfo.declared))return startLive();
+    tview='ticket';return render();
+  }
+  if(openToday&&!S)toast("You're not on today's list. Talk to an organiser.");
+  render();
+}
 
-/* ---------- live data (read only) ---------- */
+/* ---------- history (same database as the website) ---------- */
+async function getAll(table,cols){let out=[],from=0;
+  for(;;){const r=await sb.from(table).select(cols).order('id').range(from,from+999);if(r.error)throw r.error;
+    out=out.concat(r.data);if(r.data.length<1000)return out;from+=1000;}}
+async function loadHistory(){
+  const [pls,m,ss]=await Promise.all([getAll('players','id,name,photo_url,division,organiser'),
+    getAll('matches','id,session_id,session_date,division,game,team1,team2,score1,score2,created_at'),
+    getAll('sessions','id,session_date,label,status,published,session_type')]);
+  pls.forEach(p=>{const o=P[p.id]||{};P[p.id]={...o,id:p.id,name:p.name,photo:p.photo_url||'',division:p.division,
+    organiser:!!p.organiser||ALWAYS_ORG.includes(String(p.name||'').trim().toLowerCase())};});
+  allM=m.filter(x=>x.session_date);SESS=Object.fromEntries(ss.map(s=>[s.id,s]));histReady=true;histErr=false;
+}
+const inGame=(m,id)=>(m.team1||[]).includes(id)||(m.team2||[]).includes(id);
+const myGames=()=>allM.filter(m=>inGame(m,me.id));
+function record(list,id){let w=0,l=0;list.filter(m=>inGame(m,id)).forEach(m=>{const a=(m.team1||[]).includes(id),won=a?m.score1>m.score2:m.score2>m.score1;won?w++:l++;});
+  return {w,l,gp:w+l,pct:w+l?Math.round(w/(w+l)*100):0};}
+const myDivision=()=>{const d=(P[me.id]||me||{}).division;return d==='ascend'?'ascend':'regular';};
+const months=()=>[...new Set(allM.map(m=>ymd(m.session_date).slice(0,7)))].filter(x=>x>=STATS_START).sort().reverse();
+/* MONTHLY RANKS: every game counts. Social games count under each
+   player's own division. Order: win %, then wins, then point difference.
+   A rank needs at least MIN_GP games that month. Organisers: /O, not ranked. */
+function monthRows(month,div){
+  const rows={};
+  allM.filter(m=>ymd(m.session_date).slice(0,7)===month).forEach(m=>{
+    const t1=m.score1>m.score2,mg=m.score1-m.score2;
+    const counts=p=>m.division==='social'?(pl(p).division||'regular')===div:(m.division||'regular')===div;
+    const add=(p,won,d)=>{if(!counts(p))return;const r=rows[p]||(rows[p]={id:p,w:0,l:0,d:0});won?r.w++:r.l++;r.d+=d;};
+    (m.team1||[]).forEach(p=>add(p,t1,mg));(m.team2||[]).forEach(p=>add(p,!t1,-mg));});
+  const list=Object.values(rows).map(r=>({...r,gp:r.w+r.l,pct:r.w+r.l?Math.round(r.w/(r.w+r.l)*100):0,org:isOrg(r.id)}));
+  list.forEach(r=>r.ranked=!r.org&&r.gp>=MIN_GP);
+  const rate=r=>r.gp?r.w/r.gp:0;
+  const ord=(a,b)=>rate(b)-rate(a)||b.w-a.w||b.d-a.d||String(pl(a.id).name).localeCompare(pl(b.id).name);
+  return list.filter(r=>r.ranked).sort(ord).concat(list.filter(r=>!r.org&&!r.ranked).sort(ord)).concat(list.filter(r=>r.org).sort(ord));
+}
+/* SESSION RANKS (tonight and final results): win %, then streak, then point difference */
+function standingsOf(games,div){
+  const rows={},list=games.filter(m=>(m.division||'regular')===div).sort((a,b)=>(a.game||0)-(b.game||0)||ms(a.created_at)-ms(b.created_at));
+  const r=id=>rows[id]||(rows[id]={id,w:0,l:0,d:0,seq:[]});
+  list.forEach(m=>{const t1=m.score1>m.score2,mg=m.score1-m.score2;
+    (m.team1||[]).forEach(p=>{const x=r(p);x.d+=mg;x.seq.push(t1);t1?x.w++:x.l++;});
+    (m.team2||[]).forEach(p=>{const x=r(p);x.d-=mg;x.seq.push(!t1);t1?x.l++:x.w++;});});
+  const out=Object.values(rows).map(x=>{const gp=x.w+x.l;let st=0;const last=x.seq[x.seq.length-1];
+    for(let i=x.seq.length-1;i>=0&&x.seq[i]===last;i--)st++;
+    return {...x,gp,pct:gp?Math.round(x.w/gp*100):0,streak:last?st:-st,org:isOrg(x.id)};});
+  const ord=(a,b)=>b.pct-a.pct||b.streak-a.streak||b.d-a.d||String(pl(a.id).name).localeCompare(pl(b.id).name);
+  return out.filter(x=>!x.org).sort(ord).concat(out.filter(x=>x.org).sort(ord));
+}
+/* FINAL RESULTS are shown once ready: open play after Publish, social play after End session */
+const resultsReady=s=>!!s&&(s.session_type==='social'?s.status==='ended':!!s.published);
+const isOpenPlay=s=>!!s&&s.session_type!=='social';
+const sessGames=sid=>allM.filter(m=>m.session_id===sid);
+const sessDivs=sid=>['regular','ascend','social'].filter(d=>sessGames(sid).some(m=>(m.division||'regular')===d));
+function myDivIn(sid){const g=sessGames(sid).find(m=>inGame(m,me.id));return g?(g.division||'regular'):(sessDivs(sid)[0]||'regular');}
+function mySessions(){const ids=new Set(myGames().map(m=>m.session_id));
+  return Object.values(SESS).filter(s=>ids.has(s.id)&&resultsReady(s)).sort((a,b)=>ymd(b.session_date).localeCompare(ymd(a.session_date))||b.id-a.id);}
+function podiumHTML(top,free){
+  return `<div class="pod">${[1,0,2].map(i=>{const r=top[i];if(!r)return '<div></div>';
+    return `<div>${i===0&&free?'<div class="freepass">🎟 Free next session</div>':''}
+      <div class="podav" style="border-color:${RIM[i]}">${av(pl(r.id),i===0?64:50)}</div>
+      <div class="podn">${nmP(r.id)}</div>
+      <div class="podc" style="height:${HGT[i]}px;background:${FILL[i]}"><b>${i+1}</b><span>${r.w}–${r.l} · ${r.pct}%</span></div></div>`;}).join('')}</div>`;
+}
+function tableHTML(rows,top){let n=0;
+  return `<div class="card" style="padding:0;overflow:hidden;${top?'margin-top:0;border-top-left-radius:0;border-top-right-radius:0':''}">${rows.map(r=>`<div class="lr ${r.id===me.id?'mine':''}"><b style="color:#66740F">${r.org||r.ranked===false?'–':++n}</b>
+    <span style="display:flex;align-items:center;gap:8px;min-width:0">${av(pl(r.id),30)}<span style="font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.id===me.id?'You · ':''}${nmP(r.id)}${r.org?' <small style="color:var(--muted)">/O</small>':''}</span></span>
+    <span style="text-align:right">${r.w}–${r.l}</span><b style="text-align:right">${r.pct}%</b></div>`).join('')}</div>`;
+}
+
+/* ---------- first time: ticket → name → PIN ---------- */
+async function openToken(t){
+  view='loading';render();
+  const r=await sb.rpc('portal_session',{p_token:t});
+  if(r.error||!r.data){view='error';render();return;}
+  if(!r.data.ok){view='welcome';render();toast("This QR has expired. Ask an organiser for tonight's QR.");return;}
+  Q={token:t,S:r.data};paySel=read(payKey(Q.S.session.id));payErr=false;view='qticket';render();scrollTo(0,0);
+}
+async function afterConfirm(){
+  const r=await sb.rpc('portal_session',{p_token:Q.token});
+  if(!r.data||!r.data.ok){view='welcome';render();toast("This QR has expired. Ask an organiser for tonight's QR.");return;}
+  Q.S=r.data;const p=Q.S.players.find(x=>x.id===pick.id);if(!p){view='pick';return render();}
+  pick=p;pin='';pinFirst='';msg='';view=!p.arrived?'checkin':p.has_pin?'login':'create';render();
+}
+async function signedIn(device){setDev(device);Q=null;pick=null;msg='';toast('Signed in');await boot(true);}
+async function onPin(){
+  if(view==='login'){
+    const r=await sb.rpc('portal_login',{p_token:Q.token,p_player:pick.id,p_pin:pin});pin='';
+    if(r.error){msg='Could not check your PIN. Try again.';return render();}
+    const d=r.data;
+    if(d.ok)return signedIn(d.device);
+    if(d.reason==='expired'){view='welcome';render();return toast("This QR has expired.");}
+    if(d.reason==='not_arrived'){view='checkin';msg='';return render();}
+    if(d.reason==='no_pin'){view='create';pinFirst='';msg='';return render();}
+    msg=d.reason==='locked'||d.tries_left<=0?'Too many wrong tries. Wait 15 minutes or ask an organiser to reset your PIN.':`Wrong PIN. ${d.tries_left} ${d.tries_left===1?'try':'tries'} left.`;
+    return render();}
+  if(view==='create'){
+    if(!pinFirst){pinFirst=pin;pin='';msg='';return render();}
+    if(pin!==pinFirst){pin='';pinFirst='';msg="The PINs didn't match. Let's try again.";return render();}
+    const r=await sb.rpc('portal_create_pin',{p_token:Q.token,p_player:pick.id,p_pin:pin});pin='';pinFirst='';
+    if(r.error){msg='Could not save your PIN. Try again.';return render();}
+    const d=r.data;
+    if(d.ok)return signedIn(d.device);
+    if(d.reason==='pin_exists'){view='login';msg='This name already has a PIN. Enter it below.';return render();}
+    if(d.reason==='not_arrived'){view='checkin';msg='';return render();}
+    if(d.reason==='expired'){view='welcome';render();return toast("This QR has expired.");}
+    msg='Please use 4 numbers.';return render();}
+}
+
+/* ---------- today's session: payment ---------- */
+async function declarePay(){const dev=getDev();if(!paySel||!dev||!S)return;
+  try{await sb.rpc('portal_app_declare',{p_device:dev,p_session:S.session.id,p_method:paySel});}catch(e){}}
+async function loadPay(){const dev=getDev();if(!dev||!S)return;
+  try{const r=await sb.rpc('portal_app_pay_status',{p_device:dev,p_session:S.session.id});if(r.data&&r.data.ok)payInfo=r.data;}catch(e){}}
+
+/* ---------- today's session: live (read only) ---------- */
 async function loadLive(){
   const sid=S.session.id;
   const [c,r,m]=await Promise.all([
@@ -170,16 +388,14 @@ async function loadLive(){
     sb.from('session_players').select('player_id,status,queue_ticket,games_played').eq('session_id',sid),
     sb.from('matches').select('id,division,game,team1,team2,score1,score2,created_at').eq('session_id',sid)]);
   if(c.error||r.error||m.error)throw (c.error||r.error||m.error);
-  courts=c.data;sp=Object.fromEntries(r.data.map(x=>[x.player_id,x]));matches=m.data;
+  courts=c.data;sp=Object.fromEntries(r.data.map(x=>[x.player_id,x]));tm=m.data;
   await ensureNames(Object.keys(sp));
 }
-async function ensureNames(ids){
-  const miss=ids.filter(id=>!PL[id]||PL[id].organiser===undefined);if(!miss.length)return;
+async function ensureNames(ids){const miss=ids.filter(id=>!P[id]);if(!miss.length)return;
   const r=await sb.from('players').select('id,name,photo_url,division,organiser').in('id',miss);
-  (r.data||[]).forEach(p=>{PL[p.id]={...(PL[p.id]||{}),id:p.id,name:p.name,photo:p.photo_url,division:p.division,organiser:!!p.organiser};if(p.organiser)orgs.add(p.id);});
-}
-let mH;function soonMatches(){clearTimeout(mH);mH=setTimeout(async()=>{const r=await sb.from('matches').select('id,division,game,team1,team2,score1,score2,created_at').eq('session_id',S.session.id);if(!r.error){matches=r.data;update();}},4000);}
-function subscribe(){
+  (r.data||[]).forEach(p=>{P[p.id]={id:p.id,name:p.name,photo:p.photo_url||'',division:p.division,organiser:!!p.organiser||ALWAYS_ORG.includes(String(p.name||'').trim().toLowerCase())};});}
+let mH;function soonMatches(){clearTimeout(mH);mH=setTimeout(async()=>{if(!S)return;const r=await sb.from('matches').select('id,division,game,team1,team2,score1,score2,created_at').eq('session_id',S.session.id);if(!r.error){tm=r.data;update();}},4000);}
+function subscribeLive(){
   const sid=S.session.id;if(chan)sb.removeChannel(chan);
   chan=sb.channel('aspc-play-'+sid)
     .on('postgres_changes',{event:'*',schema:'public',table:'courts',filter:'session_id=eq.'+sid},p=>{
@@ -191,20 +407,21 @@ function subscribe(){
         if(old&&old.games_played!==n.games_played)soonMatches();await ensureNames([n.player_id]);}update();})
     .subscribe();
 }
-async function enterDash(){view='dash';render();
-  await declarePay();await loadPay();
+function stopLive(){if(chan){sb.removeChannel(chan);chan=null;}}
+async function startLive(){tview='live';tsub='me';view='app';render();
   try{await loadLive();}catch(e){toast('Reconnecting…');}
-  await checkPush();
-  subscribe();lastKey=stateKey(myState());update();}
-setInterval(async()=>{if(view!=='dash'||document.hidden)return;
+  subscribeLive();lastKey=stateKey(myState());update();}
+const liveOpen=()=>view==='app'&&tonight&&tview==='live'&&!resultsOpen;
+setInterval(async()=>{if(!liveOpen()||document.hidden)return;
   try{const s=await sb.from('sessions').select('status').eq('id',S.session.id).single();
-    if(s.data&&s.data.status==='ended'){view='ended';await loadLive().catch(()=>{});return render();}
+    if(s.data&&s.data.status==='ended'){stopLive();tonight=false;await refreshHome();try{await loadHistory();}catch(e){}render();toast('Tonight\'s session has ended. Thanks for playing.');return;}
     await loadPay();await loadLive();update();}catch(e){}},180000);
-document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&view==='dash'){try{await loadPay();await loadLive();update();}catch(e){}}});
+document.addEventListener('visibilitychange',async()=>{if(document.hidden||view!=='app')return;
+  try{if(liveOpen()){await loadPay();await loadLive();update();}else{await refreshHome();render();}}catch(e){}});
 
 /* ---------- court logic (same as the TV) ---------- */
 const social=()=>S.session.type==='social';
-const grp=id=>social()?'social':((PL[id]||{}).division||'regular');
+const grp=id=>social()?'social':(pl(id).division||'regular');
 const slots=c=>[(c.team_a||[])[0]||'',(c.team_a||[])[1]||'',(c.team_b||[])[0]||'',(c.team_b||[])[1]||''];
 const filled=c=>slots(c).filter(Boolean).length;
 const liveCourts=()=>courts.filter(c=>c.active!==false&&!c.standby).sort((a,b)=>a.id-b.id);
@@ -227,7 +444,7 @@ function myState(){
 }
 const stateKey=s=>s.k+(s.c?':'+s.c.id+':'+slots(s.c).join(','):'');
 function update(){
-  if(view!=='dash')return;
+  if(!liveOpen())return;
   const s=myState(),k=stateKey(s);
   if(k!==lastKey&&(s.k==='next'||s.k==='court')){
     alertMsg=s.k==='next'?["You're NEXT in the queue!","Get ready. You play the next free court."]:[`Go to Court ${courtNo(s.c)} now`,'Your match is starting.'];
@@ -238,35 +455,205 @@ function update(){
 function teamsOf(c){const s=slots(c),mine=s.indexOf(me.id),mySide=mine<2?[0,1]:[2,3],other=mine<2?[2,3]:[0,1];
   return {partner:s[mySide.find(i=>s[i]!==me.id)]||'',opp:other.map(i=>s[i]).filter(Boolean)};}
 
-/* ---------- rankings: win %, then streak, then point difference ---------- */
-function standings(div){
-  const rows={},list=matches.filter(m=>(m.division||'regular')===div).sort((a,b)=>(a.game||0)-(b.game||0)||ms(a.created_at)-ms(b.created_at));
-  const r=id=>rows[id]||(rows[id]={id,w:0,l:0,d:0,seq:[]});
-  list.forEach(m=>{const t1=m.score1>m.score2,mg=m.score1-m.score2;
-    (m.team1||[]).forEach(p=>{const x=r(p);x.d+=mg;x.seq.push(t1);t1?x.w++:x.l++;});
-    (m.team2||[]).forEach(p=>{const x=r(p);x.d-=mg;x.seq.push(!t1);t1?x.l++:x.w++;});});
-  const out=Object.values(rows).map(x=>{const gp=x.w+x.l;let st=0;const last=x.seq[x.seq.length-1];
-    for(let i=x.seq.length-1;i>=0&&x.seq[i]===last;i--)st++;
-    return {...x,gp,pct:gp?Math.round(x.w/gp*100):0,streak:last?st:-st,org:orgs.has(x.id)};});
-  const ord=(a,b)=>b.pct-a.pct||b.streak-a.streak||b.d-a.d||String((PL[a.id]||{}).name||a.id).localeCompare((PL[b.id]||{}).name||b.id);
-  return out.filter(x=>!x.org).sort(ord).concat(out.filter(x=>x.org).sort(ord));
+/* ---------- small cards ---------- */
+function payCard(){
+  if(!payInfo)return '';
+  if(payInfo.paid)return `<div class="card" style="display:flex;gap:10px;align-items:center"><b style="font-size:22px;color:#4F5E0A">✓</b><div><b>Payment confirmed</b><div style="font-size:14px;color:var(--muted)">${esc(MNAME[payInfo.method]||payInfo.method||'')}</div></div></div>`;
+  if(payInfo.declared)return `<div class="card" style="background:#F1EADB;border-color:#E3D3B4"><b>Waiting for confirmation</b><div style="font-size:15px">You said: ${esc(MNAME[payInfo.declared]||payInfo.declared)}. An organiser will confirm soon.</div></div>`;
+  return `<div class="card" style="background:#F1EADB;border-color:#E3D3B4"><b>Payment not recorded yet</b><div style="font-size:15px">Talk to an organiser if you've already paid.</div></div>`;
 }
-const myDiv=()=>social()?'social':((PL[me.id]||me).division||'regular');
+function installCard(){
+  if(standalone())return '';
+  if(deferredInstall)return `<div class="card" style="border:1.5px solid var(--lime)"><div style="font-weight:800;font-size:17px">📲 Get the Aftershift app</div>
+    <div style="font-size:15px;margin-top:4px">Install it once. Every session opens from the app, with no scanning, and you get court alerts.</div>
+    <div style="margin-top:12px"><button class="b" data-act="install">Install app</button></div></div>`;
+  if(isIOS&&!pushHide)return `<div class="card" style="border:1.5px solid var(--lime)"><div style="font-weight:800;font-size:17px">📲 Get the Aftershift app</div>
+    <ol class="steps"><li>Tap the <b>Share</b> button <span class="shr">⬆︎</span> in Safari.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>Aftershift</b> from your home screen.</li></ol>
+    <div style="text-align:right"><button class="link" data-act="pushhide">Not now</button></div></div>`;
+  return '';
+}
+function alertsCard(){
+  if(pushHide||push!=='off')return '';
+  return `<div class="card" style="border:1.5px solid var(--lime)"><div style="font-weight:800;font-size:17px">🔔 Get court alerts</div>
+    <div style="font-size:15px;margin-top:4px">We'll tell you when you're next and which court to go to, even with your phone locked.</div>
+    <div style="margin-top:12px"><button class="b" data-act="pushon">Turn on alerts</button></div>
+    <div style="text-align:right"><button class="link" data-act="pushhide">Not now</button></div></div>`;
+}
+function alertsMe(){
+  const t={on:'On for this phone.',off:"Off. Turn them on to hear when you're next and which court to go to.",
+    install:'On iPhone, alerts work from the home screen app. Add Aftershift to your Home Screen, open it from there, and turn alerts on.',
+    oldios:'Your iPhone needs iOS 16.4 or newer for alerts.',denied:'Blocked. Allow notifications for this site in your phone settings.',
+    unsupported:"This browser can't show alerts. Try Chrome on Android or Safari on iPhone.",checking:'Checking…'}[push]||'';
+  return `<div class="card"><div class="lb">Court alerts</div><p style="margin:6px 0 ${push==='on'||push==='off'?'12px':'0'};font-size:15px">${t}</p>
+    ${push==='on'?`<div style="display:grid;gap:8px"><button class="b" data-act="pushtest">Send me a test alert</button><button class="b q" data-act="pushoff">Turn off alerts</button></div>`
+      :push==='off'?'<button class="b" data-act="pushon">Turn on alerts</button>':''}</div>`;
+}
+const loadingCard=()=>`<div class="card"><p style="margin:0">${histErr?'Could not load the stats. Check your internet, then open the app again.':'Loading stats…'}</p></div>`;
 
-/* ---------- views ---------- */
-function ticket(){
-  const P=S.payment||{},s=S.session,org=P.organisers||[];
-  const bank=[['Bank',P.bank_name],['Account name',P.account_name],['Account number',P.account_no],['IBAN',P.iban]].filter(x=>x[1]);
-  const kv=[['Venue',P.venue],['Division',P.division_note],['Court rate',P.court_rate],['W/ paddle rent',P.paddle_rate]].filter(x=>x[1]);
-  const opts=[...(P.ziina_url?[['ziina','Paid through Ziina','Using the Ziina link above']]:[]),
+/* ---------- ADD TO HOME SCREEN (first page after scanning the QR) ---------- */
+function installV(){
+  let how;
+  if(installed)how=`<div class="card" style="background:var(--next);border-color:var(--lime);text-align:center"><b style="font-size:18px">✓ Installed</b><div style="font-size:16px;margin-top:4px">Open <b>Aftershift</b> from your home screen to continue.</div></div>`;
+  else if(isIOS)how=`<div class="card"><div class="lb">On iPhone · 3 taps</div><ol class="steps">
+      <li>Tap the <b>Share</b> button <span class="shr">⬆︎</span> at the bottom of Safari (top right in Chrome).</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+      <li>Tap <b>Add</b>. Then open <b>Aftershift</b> from your home screen.</li></ol></div>`;
+  else if(deferredInstall)how=`<div style="margin-top:18px"><button class="b" data-act="install">Install Aftershift</button></div>`;
+  else how=`<div class="card"><div class="lb">On Android</div><ol class="steps">
+      <li>Tap the <b>⋮</b> menu at the top right of Chrome.</li>
+      <li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li>
+      <li>Open <b>Aftershift</b> from your home screen.</li></ol></div>`;
+  return `${topLogo()}<div style="text-align:center;margin-top:2vh">
+    <img src="/apple-touch-icon.png" alt="" style="width:84px;height:84px;border-radius:20px;border:1px solid var(--line);display:block;margin:0 auto" onerror="this.remove()">
+    <div class="ser" style="font-size:30px;line-height:1.15;margin-top:12px">Add Aftershift to your Home Screen</div>
+    <p style="font-size:16px;margin:8px 0 0">Do this once. After that, just open the app for every session: your ticket, queue and court alerts are all there. No more scanning.</p></div>
+    ${how}
+    <div style="text-align:center;margin-top:22px"><button class="link" data-act="noapp">Continue without the app</button>
+    <div style="font-size:13px;color:var(--muted)">You can still pay and join, but you won't get lock screen alerts.</div></div>`;
+}
+
+/* ---------- HOME ---------- */
+function todayCard(){
+  if(!S)return `<div class="card"><div class="lb">Today</div><div style="font-size:16px;margin-top:4px">No session for you today. When an organiser adds you to a session, it shows up here on the day.</div></div>`;
+  const P_=S.payment||{},st=payInfo&&payInfo.paid?'✓ Payment confirmed':payInfo&&payInfo.declared?'Payment waiting for confirmation':'Not paid yet';
+  return `<div class="card" style="background:var(--ink);border-color:var(--ink);color:#fff"><div class="lb" style="color:#C2D437">${S.session.status==='live'?'● Live now':'Today'} · You're on the list</div>
+    <div class="ser" style="font-size:28px;line-height:1.15;margin-top:4px">${esc(S.session.label||'Aftershift session')}</div>
+    <div style="color:#E1E0DE;font-size:15px">${fmtDate(S.session.date,true)}${P_.session_time?' · '+esc(P_.session_time):''}</div>
+    <div style="color:#E1E0DE;font-size:15px;margin-top:6px">${st}</div>
+    <div style="margin-top:12px"><button class="b" data-act="tonight">Open today's session</button></div></div>`;
+}
+function lastResultCard(){
+  if(!histReady)return '';
+  const s=mySessions()[0];if(!s)return '';
+  const div=myDivIn(s.id),rows=standingsOf(sessGames(s.id),div),ranked=rows.filter(r=>!r.org),i=ranked.findIndex(r=>r.id===me.id);
+  const line=isOrg(me.id)?'Organiser · not ranked':i===0&&isOpenPlay(s)?'🎟 You won! Your next session is free.':i>=0?`You finished ${ordinal(i+1)} of ${ranked.length}`:'';
+  const mini=[1,0,2].map(k=>{const r=ranked[k];if(!r)return '';return `<div><span class="podav" style="border-color:${RIM[k]}">${av(pl(r.id),k===0?48:38)}</span><div>${k+1} · ${esc(first(pl(r.id).name))}</div></div>`;}).join('');
+  return `<div class="card"><div class="lb">Last session · Final results</div>
+    <div class="ser" style="font-size:24px;line-height:1.15;margin-top:4px">${esc(s.label||'Aftershift session')}</div>
+    <div style="font-size:14px;color:var(--muted)">${fmtDate(s.session_date,true)} · ${DIVN[div]||div}</div>
+    <div class="mini">${mini}</div>
+    ${line?`<div style="background:var(--next);border-radius:12px;padding:10px 12px;margin-top:8px;font-weight:800">${line}</div>`:''}
+    <div style="margin-top:12px"><button class="b q" data-act="results" data-sid="${s.id}">See the podium</button></div></div>`;
+}
+function upcomingCard(){
+  if(!upcoming.length)return '';
+  return `<div class="card"><div class="lb">Your next sessions</div>${upcoming.slice(0,5).map(u=>`<div class="row"><div style="flex:1"><b>${esc(u.label||'Aftershift session')}</b><div style="font-size:14px;color:var(--muted)">${fmtDate(u.date,true)}</div></div></div>`).join('')}</div>`;
+}
+function homeV(){
+  let stats=loadingCard();
+  if(histReady){const g=record(myGames(),me.id),cm=months()[0];let line='';
+    if(cm){const rows=monthRows(cm,myDivision()),mine=rows.find(r=>r.id===me.id),i=rows.filter(r=>r.ranked).findIndex(r=>r.id===me.id);
+      line=!mine?`No games yet in ${monthLabel(cm)}.`:mine.org?`Organiser · not ranked · ${mine.gp} games in ${monthLabel(cm)}`
+        :i>=0?`<b>#${i+1}</b> in ${DIVN[myDivision()]} · ${monthLabel(cm)}`:`${mine.gp} of ${MIN_GP} games needed for a rank in ${monthLabel(cm)}`;}
+    stats=`<div class="card"><div class="lb">Your stats · all time</div>
+      <div class="stat3"><div><b>${g.gp}</b><span>Games</span></div><div><b>${g.w}</b><span>Wins</span></div><div><b>${g.gp?g.pct+'%':'–'}</b><span>Win %</span></div></div>
+      ${line?`<div style="font-size:15px;margin-top:12px">${line}</div><button class="link" style="padding-left:0" data-act="tab" data-v="ranks">See the monthly ranks →</button>`:''}</div>`;}
+  return `${topLogo()}<div style="display:flex;align-items:center;gap:12px">${av(pl(me.id),56)}<div style="flex:1;min-width:0"><div class="ser" style="font-size:30px;line-height:1.1">Hi ${esc(first(me.name))}</div>
+    <div style="font-size:14px;color:var(--muted)">${DIVN[myDivision()]} · Aftershift Pickleclub</div></div></div>
+    ${todayCard()}${lastResultCard()}${upcomingCard()}${stats}${installCard()}${alertsCard()}`;
+}
+
+/* ---------- FINAL RESULTS (one session) ---------- */
+function resultsV(){
+  const s=SESS[resSid];
+  if(!s||!resultsReady(s))return `${backBar('rback')}<div class="card">These results aren't published yet.</div>`;
+  const divs=sessDivs(resSid);if(!divs.includes(resDiv))resDiv=myDivIn(resSid);
+  const rows=standingsOf(sessGames(resSid),resDiv),ranked=rows.filter(r=>!r.org),free=isOpenPlay(s)&&resDiv!=='social';
+  const mine=rows.find(r=>r.id===me.id),i=ranked.findIndex(r=>r.id===me.id),album=albumFor(s.session_date);
+  let you='';
+  if(mine&&mine.org)you=`<div class="card" style="background:var(--next);border-color:var(--lime)"><div class="lb">Your night</div><div style="font-size:18px;font-weight:800;margin-top:2px">Organiser · not ranked</div><div style="font-size:15px;color:var(--muted)">${mine.w} wins, ${mine.l} losses · ${mine.pct}%</div></div>`;
+  else if(mine)you=`<div class="card" style="background:var(--next);border-color:var(--lime)"><div class="lb">Your night</div>
+    <div class="ser" style="font-size:26px;line-height:1.15;margin-top:2px">${i===0?'You won the night!':'You finished '+ordinal(i+1)}</div>
+    <div style="font-size:15px;color:var(--muted)">${mine.w} wins, ${mine.l} losses · ${mine.pct}% · ${mine.d>0?'+':''}${mine.d} points · out of ${ranked.length}</div>
+    ${i===0&&free?'<div class="freepass" style="margin:10px 0 0">🎟 Your next session is free</div>':''}</div>`;
+  else{const other=myDivIn(resSid);if(other!==resDiv&&divs.includes(other))you=`<div class="card"><div style="font-size:15px">You played in ${DIVN[other]}. <button class="link" style="padding:0;min-height:0" data-act="resdiv" data-v="${other}">Show ${DIVN[other]}</button></div></div>`;}
+  /* COMMENDATION: shown here once commendations are built and approved (item 5) */
+  return `${backBar('rback')}
+    <div style="margin-top:10px"><div class="lb">Final results · ${fmtDate(s.session_date)}</div>
+    <div class="ser" style="font-size:30px;line-height:1.1;margin-top:2px">${esc(s.label||'Aftershift session')}</div>
+    <div style="font-size:14px;color:var(--muted)">${isOpenPlay(s)?'Open play':'Social play'} · ranked by win %, then streak, then point difference</div></div>
+    ${divs.length>1?`<div class="seg">${divs.map(d=>`<button class="${resDiv===d?'on':''}" data-act="resdiv" data-v="${d}">${DIVN[d]}</button>`).join('')}</div>`:''}
+    ${ranked.length?podiumHTML(ranked,free):''}
+    ${rows.length?tableHTML(rows,ranked.length>0):'<div class="card">No games recorded.</div>'}
+    ${you}
+    ${album?`<a class="b q" style="margin-top:14px" href="${esc(album.url)}" target="_blank" rel="noopener">📷 Session photos</a>`:''}`;
+}
+
+/* ---------- RANKS ---------- */
+function ranksV(){
+  if(!histReady)return `${topLogo()}<div class="ser" style="font-size:30px">Monthly ranks</div>${loadingCard()}`;
+  const list=months();
+  if(!list.length)return `${topLogo()}<div class="ser" style="font-size:30px">Monthly ranks</div><div class="card">Monthly ranks start from ${monthLabel(STATS_START)}.</div>`;
+  if(!rMonth||!list.includes(rMonth))rMonth=list[0];
+  if(!rDiv)rDiv=myDivision();
+  const rows=monthRows(rMonth,rDiv),ranked=rows.filter(r=>r.ranked);
+  return `${topLogo()}<div class="ser" style="font-size:30px">Monthly ranks</div>
+    <div style="font-size:14px;color:var(--muted)">All games, social included. Ranked by win %, then wins. ${MIN_GP} games needed for a rank.</div>
+    <div style="margin-top:12px"><select id="rmonth" aria-label="Month">${list.map(m=>`<option value="${m}" ${m===rMonth?'selected':''}>${monthLabel(m)}</option>`).join('')}</select></div>
+    <div class="seg">${['regular','ascend'].map(d=>`<button class="${rDiv===d?'on':''}" data-act="rdiv" data-v="${d}">${DIVN[d]}</button>`).join('')}</div>
+    ${ranked.length?podiumHTML(ranked,false):''}
+    ${rows.length?tableHTML(rows,ranked.length>0):`<div class="card">No ${DIVN[rDiv]} games in ${monthLabel(rMonth)} yet.</div>`}`;
+}
+
+/* ---------- PHOTOS (same albums as the website, from data.js) ---------- */
+function photosV(){
+  const A=(typeof ALBUMS!=='undefined'?[...ALBUMS]:[]).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const played=new Set(histReady?myGames().map(m=>ymd(m.session_date)):[]);
+  const title=(typeof GALLERY!=='undefined'&&GALLERY.title)||'Photos';
+  const when=d=>{const[y,m,dd]=String(d).split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});};
+  return `${topLogo()}<div class="ser" style="font-size:30px">${esc(title)}</div><div style="font-size:14px;color:var(--muted)">The same albums as the website.</div>
+    ${A.length?A.map(a=>`<div class="card" style="padding:0;overflow:hidden">
+      <div class="cover"><img src="${esc(a.cover||`photos/albums/${a.date}.jpg`)}" alt="" loading="lazy" onerror="this.remove()">
+        <div class="cover-t"><span>${when(a.date)}</span><b>${/social/i.test(a.title||'')?'Social play':/ascend|lnp|learn/i.test(a.title||'')&&!/open\s*play/i.test(a.title||'')?'Ascend':'Open play'}</b></div></div>
+      <div style="padding:12px 16px 16px">${played.has(a.date)?'<span class="tag">✓ You played</span>':''}
+        <div style="font-weight:800">${esc(a.title)}</div><div style="font-size:15px;color:var(--muted)">${esc(a.description||'')}</div>
+        <a class="b q" style="margin-top:10px" href="${esc(a.url)}" target="_blank" rel="noopener">View photos</a></div></div>`).join('')
+      :'<div class="card">No albums added yet.</div>'}`;
+}
+
+/* ---------- PASS (coming soon) ---------- */
+function passV(){
+  return `${topLogo()}<div class="ser" style="font-size:30px">The Aftershift Pass</div>
+    <div class="card"><div class="lb">Coming soon</div><div class="stamps">${'<i></i>'.repeat(10)}</div>
+      <p style="margin:0;font-size:15px">You'll get <b>1 stamp</b> for every session you attend. <b>10 stamps = 1 free session.</b></p>
+      <p style="margin:10px 0 0;font-size:15px">Finish <b>#1 in your division at open play</b> and your next session is free.</p></div>`;
+}
+
+/* ---------- ME ---------- */
+function meV(){
+  let hist=loadingCard(),all='';
+  if(histReady){const games=myGames(),list=games.slice().sort((a,b)=>ymd(b.session_date).localeCompare(ymd(a.session_date))||ms(b.created_at)-ms(a.created_at)).slice(0,30),g=record(games,me.id);
+    all=`<div class="stat3"><div><b>${g.gp}</b><span>Games</span></div><div><b>${g.w}–${g.l}</b><span>W–L</span></div><div><b>${new Set(games.map(m=>ymd(m.session_date))).size}</b><span>Sessions</span></div></div>`;
+    let lastKeyD='';
+    hist=`<div class="card"><div class="lb">Recent games</div>${list.length?list.map(m=>{const a=(m.team1||[]).includes(me.id),my=a?m.team1:m.team2,op=a?m.team2:m.team1,s1=a?m.score1:m.score2,s2=a?m.score2:m.score1,won=s1>s2,d=ymd(m.session_date),k=d+'|'+m.session_id;
+      const ready=resultsReady(SESS[m.session_id]);
+      const head=k!==lastKeyD?`<div style="display:flex;align-items:center;margin-top:12px"><span class="k" style="font-weight:800;flex:1">${fmtDate(d,true)}</span>${ready?`<button class="link" style="min-height:0;padding:2px 0" data-act="results" data-sid="${m.session_id}">View results →</button>`:''}</div>`:'';lastKeyD=k;
+      return `${head}<div class="row" style="align-items:flex-start"><div style="flex:1;font-size:15px">with ${nmP((my||[]).find(x=>x!==me.id)||'')}<br><span style="color:var(--muted)">vs ${(op||[]).map(nmP).join(' + ')}</span></div>
+        <div style="text-align:right;font-weight:800;color:${won?'#4F5E0A':'var(--muted)'}">${s1}–${s2}<br>${won?'Won':'Lost'}</div></div>`;}).join('')
+      :'<p style="margin:8px 0 0">No games recorded yet.</p>'}</div>`;}
+  return `${topLogo()}<div style="text-align:center">${av(pl(me.id),88)}<div class="ser" style="font-size:30px;margin-top:8px">${esc(me.name)}</div>
+    <div style="font-size:14px;color:var(--muted)">${DIVN[myDivision()]}</div></div>
+    ${histReady?`<div class="card"><div class="lb">All time</div>${all}</div>`:''}
+    <div class="card"><div class="lb">Awards</div><p style="margin:6px 0 0;font-size:15px">Your commendations will appear here soon.</p></div>
+    ${hist}${alertsMe()}${installCard()}
+    <div class="card"><div class="lb">This phone</div><p style="margin:6px 0 12px;font-size:15px">You stay signed in on this phone.</p><button class="b q" data-act="notme">Not ${esc(me.name)}? Sign out</button></div>`;
+}
+
+/* ---------- SESSION TICKET (first time from the QR, or today's session in the app) ---------- */
+function ticketV(SS,first){
+  const P_=SS.payment||{},s=SS.session,org=P_.organisers||[];
+  const bank=[['Bank',P_.bank_name],['Account name',P_.account_name],['Account number',P_.account_no],['IBAN',P_.iban]].filter(x=>x[1]);
+  const kv=[['Venue',P_.venue],['Division',P_.division_note],['Court rate',P_.court_rate],['W/ paddle rent',P_.paddle_rate]].filter(x=>x[1]);
+  const opts=[...(P_.ziina_url?[['ziina','Paid through Ziina','Using the Ziina link above']]:[]),
     ['bank','Paid by bank transfer','Send your receipt to an organiser'],['cash','Paying cash','Hand it to an organiser at check-in']];
-  return `${LOGO()}
+  return `${first?topLogo():backBar('tback')}
+  ${first?'':`<div class="card" style="background:var(--next);border-color:var(--lime);display:flex;gap:10px;align-items:center">${av(pl(me.id),40)}<div><b>Hi ${esc(window.firstName||first||'')}${esc(me?String(me.name).split(' ')[0]:'')}, you're on the list</b><div style="font-size:14px;color:var(--muted)">Pay below, then join the session.</div></div></div>`}
   <div class="card" style="padding:0;overflow:hidden"><div style="background:var(--ink);color:#fff;padding:16px"><div class="lb" style="color:#C2D437">Your session ticket</div>
     <div class="ser" style="font-size:28px;line-height:1.15;margin-top:4px">${esc(s.label||'Aftershift session')}</div>
-    <div style="color:#E1E0DE;font-size:16px">${fmtDate(s.date)}${P.session_time?' · '+esc(P.session_time):''}</div></div>
+    <div style="color:#E1E0DE;font-size:16px">${fmtDate(s.date)}${P_.session_time?' · '+esc(P_.session_time):''}</div></div>
     ${kv.length?`<div style="border-top:2px dashed var(--line);padding:4px 16px 6px">${kv.map(([k,v])=>`<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>`:''}</div>
   <div class="card"><div class="lb">Pay for tonight</div>
-    ${P.ziina_url?`<a class="b dark" style="margin-top:12px" href="${esc(P.ziina_url)}" target="_blank" rel="noopener">Pay through Ziina</a>`:''}
+    ${P_.ziina_url?`<a class="b dark" style="margin-top:12px" href="${esc(P_.ziina_url)}" target="_blank" rel="noopener">Pay through Ziina</a>`:''}
     ${bank.length?`<div class="lb" style="margin:16px 0 4px">Bank transfer</div>${bank.map(([k,v])=>`<div class="row"><div style="flex:1;min-width:0"><div class="k">${k}</div><div class="v">${esc(v)}</div></div><button class="ic" data-act="copy" data-v="${esc(v)}" aria-label="Copy ${k}">Copy</button></div>`).join('')}`:''}
     <div class="lb" style="margin:16px 0 0">Cash</div><div style="font-size:15px;margin-top:4px">Hand it to an organiser when you check in.</div></div>
   ${org.length?`<div class="card"><div class="lb">Organisers</div>${org.map(o=>{const d=String(o.phone||'').replace(/[^0-9]/g,'');
@@ -276,43 +663,7 @@ function ticket(){
     ${opts.map(([k,l,sub])=>`<button class="opt ${paySel===k?'on':''}" data-act="paysel" data-v="${k}"><span class="tick">${paySel===k?'✓':''}</span><span><b>${l}</b><small>${sub}</small></span></button>`).join('')}
     ${payErr?'<p class="err" style="text-align:left">Choose how you paid first.</p>':''}
     <div style="font-size:14px;color:var(--muted);margin-top:10px">An organiser confirms your payment once it arrives.</div></div>
-  <div style="margin-top:16px"><button class="b" data-act="join">Already paid? Join the session now</button></div>
-  ${me?`<p style="text-align:center;font-size:14px;margin:10px 0 0">Signed in as <b>${esc(me.name)}</b> · <button class="link" data-act="notme">Not ${esc(me.name)}?</button></p>`:''}`;
-}
-function pickV(){const list=S.players.slice().sort((a,b)=>a.name.localeCompare(b.name));
-  return `${LOGO('sm')}<div class="lb" style="margin-top:16px">${esc(S.session.label||'Tonight')}</div><div class="ser" style="font-size:32px;margin:2px 0 14px">Who are you?</div>
-  ${list.length?`<div class="grid3">${list.map(p=>`<button class="pp" data-act="pick" data-id="${esc(p.id)}">${av(p,54)}<span>${esc(p.name)}</span></button>`).join('')}</div>`:'<p>Nobody is on tonight\'s list yet.</p>'}
-  <p style="font-size:14px;color:var(--muted);margin-top:16px">Only players registered for tonight appear here. Not listed? Talk to an organiser.</p>
-  <button class="link" data-act="back">← Back to the ticket</button>`;}
-function confirmV(){return `<div style="text-align:center;margin-top:8vh">${av(pick,110)}<div class="ser" style="font-size:30px;margin-top:14px">Are you sure you're ${esc(pick.name)}?</div>
-  <p style="color:var(--muted)">Only continue if this is you. Your games and stamps are linked to this name.</p>
-  <div style="display:grid;gap:10px;margin-top:20px"><button class="b" data-act="yes">Yes, that's me</button><button class="b q" data-act="pickagain">No, go back</button></div></div>`;}
-function padV(title,sub){const d=[0,1,2,3].map(i=>`<i class="${i<pin.length?'on':''}"></i>`).join('');
-  return `<div style="display:flex;align-items:center"><button class="link" data-act="pickagain">← Not you?</button><span style="flex:1"></span>${LOGO('sm')}</div>
-  <div style="text-align:center;margin-top:10px">${av(pick,80)}<div class="ser" style="font-size:28px;margin-top:8px">${title}</div><div style="color:var(--muted);font-size:15px">${sub}</div></div>
-  <div class="dots">${d}</div>${msg?`<p class="err">${esc(msg)}</p>`:''}
-  <div class="pad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button class="key" data-act="key" data-v="${k}">${k}</button>`).join('')}</div>`;}
-function checkinV(){return `<div style="text-align:center;margin-top:10vh">${av(pick,90)}<div class="ser" style="font-size:28px;margin-top:12px">Check in first</div>
-  <p style="font-size:16px">Ask an organiser to mark you as <b>Arrived</b>, then tap below.</p>
-  <div style="display:grid;gap:10px;margin-top:16px"><button class="b" data-act="retry">I've checked in, try again</button><button class="b q" data-act="pickagain">Go back</button></div></div>`;}
-function msgV(title,body){return `${LOGO()}<div style="text-align:center;margin-top:14vh"><div class="ser" style="font-size:32px">${title}</div><p style="font-size:17px">${body}</p></div>`;}
-
-function payCard(){
-  if(!payInfo)return '';
-  if(payInfo.paid)return `<div class="card" style="display:flex;gap:10px;align-items:center"><b style="font-size:22px;color:#4F5E0A">✓</b><div><b>Payment confirmed</b><div style="font-size:14px;color:var(--muted)">${esc(MNAME[payInfo.method]||payInfo.method||'')}</div></div></div>`;
-  if(payInfo.declared)return `<div class="card" style="background:#F1EADB;border-color:#E3D3B4"><b>Waiting for confirmation</b><div style="font-size:15px">You said: ${esc(MNAME[payInfo.declared]||payInfo.declared)}. An organiser will confirm soon.</div></div>`;
-  return `<div class="card" style="background:#F1EADB;border-color:#E3D3B4"><b>Payment not recorded yet</b><div style="font-size:15px">Talk to an organiser if you've already paid.</div></div>`;
-}
-function alertsCard(){
-  if(pushHide||['on','checking','unsupported'].includes(push))return '';
-  const box=(t,b,btn)=>`<div class="card" style="border:1.5px solid var(--lime)"><div style="font-weight:800;font-size:17px">🔔 ${t}</div>
-    <div style="font-size:15px;margin-top:4px">${b}</div>${btn?`<div style="margin-top:12px">${btn}</div>`:''}
-    <div style="text-align:right"><button class="link" data-act="pushhide">Not now</button></div></div>`;
-  if(push==='off')return box('Get court alerts',"We'll tell you when you're next and which court to go to, even with your phone locked.",'<button class="b" data-act="pushon">Turn on alerts</button>');
-  if(push==='install')return box('Get court alerts on iPhone',`<ol class="steps"><li>Tap the <b>Share</b> button in Safari.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>Aftershift</b> from your home screen, enter your PIN once, then tap <b>Turn on alerts</b>.</li></ol>`);
-  if(push==='oldios')return box('Court alerts','Your iPhone needs iOS 16.4 or newer for alerts. Keep this page open to see your court here.');
-  if(push==='denied')return box('Alerts are blocked','Allow notifications for this site in your phone settings, then come back here.');
-  return '';
+  <div style="margin-top:16px"><button class="b" data-act="${first?'qjoin':'tjoin'}">Already paid? Join the session now</button></div>`;
 }
 function hero(){
   const s=myState();
@@ -320,110 +671,93 @@ function hero(){
     return `<div class="card" style="background:var(--lime);border-color:var(--lime)"><div class="lb" style="color:var(--ink)">Playing now</div>
       <div class="ser" style="font-size:46px;line-height:1">Court ${courtNo(s.c)}</div>
       <div style="font-weight:800;font-size:24px;margin:2px 0 10px" data-timer="${s.c.id}" data-left="1">${s.c.started_at?(r?fmt(r)+' left':"Time's up"):'Starting'}</div>
-      <div style="font-size:16px"><b>With</b> ${t.partner?nm(t.partner):'—'}<br><b>Against</b> ${t.opp.map(nm).join(' + ')||'—'}</div></div>`;}
+      <div style="font-size:16px"><b>With</b> ${t.partner?nmP(t.partner):'—'}<br><b>Against</b> ${t.opp.map(nmP).join(' + ')||'—'}</div></div>`;}
   if(s.k==='next'){const t=teamsOf(s.c);
     return `<div class="card" style="background:var(--next);border:2px solid var(--lime)"><div class="lb">You're next</div>
       <div class="ser" style="font-size:36px;line-height:1.1">Next free court</div><div style="font-size:15px;margin:4px 0 10px">Stay close and keep your paddle ready.</div>
-      <div style="font-size:16px"><b>With</b> ${t.partner?nm(t.partner):'—'}<br><b>Against</b> ${t.opp.map(nm).join(' + ')||'—'}</div></div>`;}
+      <div style="font-size:16px"><b>With</b> ${t.partner?nmP(t.partner):'—'}<br><b>Against</b> ${t.opp.map(nmP).join(' + ')||'—'}</div></div>`;}
   if(s.k==='queue')return `<div class="card"><div class="lb">${s.ready?'Get ready':'In the queue'}</div>
       <div style="display:flex;align-items:baseline;gap:8px"><span class="ser" style="font-size:64px;line-height:1">#${s.pos||'–'}</span><span style="font-size:16px;color:var(--muted)">in line</span></div>
       <div style="font-size:15px">${s.ready?'You\'re in the next group. Stay close to the courts.':'We\'ll tell you here when you\'re lined up.'}</div></div>`;
-  const t={checkin:['Not checked in yet','Ask an organiser to mark you as Arrived.'],rest:['Sitting out','Tell an organiser when you\'re ready to play again.'],
-    left:['Done for the night','Thanks for playing.'],none:['Not on tonight\'s list','Talk to an organiser.']}[s.k];
-  return `<div class="card"><div class="lb">${t[0]}</div><div style="font-size:16px;margin-top:4px">${t[1]}</div></div>`;}
-function myRecord(){let w=0,l=0;matches.forEach(m=>{const t1=m.score1>m.score2;if((m.team1||[]).includes(me.id))t1?w++:l++;if((m.team2||[]).includes(me.id))t1?l++:w++;});return {w,l};}
-function homeV(){const r=myRecord(),gp=r.w+r.l;
-  return `<div style="display:flex;align-items:center;gap:12px">${av(PL[me.id]||me,50)}<div style="flex:1"><div class="ser" style="font-size:26px;line-height:1.1">${esc(me.name)}</div>
-    <div style="font-size:14px;color:var(--muted)">${esc(S.session.label||'')} · ${fmtDate(S.session.date)}</div></div></div>
-  ${alertMsg?`<div class="alert"><div style="flex:1"><b>${alertMsg[0]}</b>${alertMsg[1]}</div><button class="link" style="color:#fff" data-act="dismiss">OK</button></div>`:''}
-  ${hero()}${payCard()}${alertsCard()}
-  <div class="grid3" style="margin-top:14px">${[['Won',r.w],['Lost',r.l],['Win %',gp?Math.round(r.w/gp*100)+'%':'–']].map(([a,b])=>`<div class="card" style="margin:0;text-align:center;padding:12px 6px"><div class="lb" style="font-size:11px">${a}</div><div style="font-weight:800;font-size:26px">${b}</div></div>`).join('')}</div>`;}
-function courtsV(){
+  const t={checkin:['You\'re in today\'s session','When you get there, an organiser marks you as Arrived and you join the queue.'],rest:['Sitting out','Tell an organiser when you\'re ready to play again.'],
+    left:['Done for the night','Thanks for playing.'],none:['Loading…','One moment.']}[s.k];
+  return `<div class="card" ${s.k==='checkin'?'style="background:var(--next);border-color:var(--lime)"':''}><div class="lb">${t[0]}</div><div style="font-size:16px;margin-top:4px">${t[1]}</div></div>`;}
+function courtsPart(){
   const lc=liveCourts(),g=grp(me.id),preps=courts.filter(c=>c.standby&&c.division===g&&filled(c)),q=queue(g);
-  const who=id=>id?(id===me.id?`<span class="me">${nm(id)}</span>`:nm(id)):'<span style="color:var(--line2)">…</span>';
-  return `<div class="ser" style="font-size:30px">Courts</div>
-  ${lc.map(c=>{const s=slots(c),n=filled(c),r=remaining(c);
+  const who=id=>id?(id===me.id?`<span class="me">${nmP(id)}</span>`:nmP(id)):'<span style="color:var(--line2)">…</span>';
+  return `${lc.map(c=>{const s=slots(c),n=filled(c),r=remaining(c);
     return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px;letter-spacing:.06em">COURT ${courtNo(c)}</b>
       <span style="font-weight:800;color:${r===0&&n===4?'var(--red)':'var(--muted)'}" data-timer="${c.id}">${!n?'Free':n<4?'Getting ready':c.started_at?(r?fmt(r):"Time's up"):'Starting'}</span></div>
-      ${n?`<div class="court"><div>${who(s[0])}<br>${who(s[1])}</div><div>${who(s[2])}<br>${who(s[3])}</div></div>`:''}</div>`;}).join('')||'<p>No courts running yet.</p>'}
+      ${n?`<div class="court"><div>${who(s[0])}<br>${who(s[1])}</div><div>${who(s[2])}<br>${who(s[3])}</div></div>`:''}</div>`;}).join('')||'<div class="card">No courts running yet.</div>'}
   ${preps.length?`<div class="lb" style="margin-top:18px">Next match</div>${preps.map(c=>{const s=slots(c);return `<div class="card" style="background:var(--next);border-color:var(--lime);margin-top:8px"><div class="court" style="margin:0;background:#fff"><div>${who(s[0])}<br>${who(s[1])}</div><div>${who(s[2])}<br>${who(s[3])}</div></div></div>`;}).join('')}`:''}
   <div class="lb" style="margin-top:18px">Waiting · ${q.length}</div>
-  ${q.map((id,i)=>`<div class="wl ${id===me.id?'mine':''}"><span style="width:26px">${i+1}</span>${av(PL[id],30)}<span>${nm(id)}${id===me.id?' (you)':''}</span></div>`).join('')||'<p style="color:var(--muted)">Nobody waiting.</p>'}`;}
-function ranksV(){const div=myDiv(),rows=standings(div),name={regular:'Regular',ascend:'Ascend',social:'Social play'}[div]||div;let n=0;
-  return `<div class="ser" style="font-size:30px">Tonight's ranks</div><div style="font-size:14px;color:var(--muted)">${name} · win %, then streak, then point difference</div>
-  <div class="card" style="padding:0;overflow:hidden">${rows.length?rows.map(r=>`<div class="lr ${r.id===me.id?'mine':''}"><b style="color:#66740F">${r.org?'–':++n}</b>
-    <span style="display:flex;align-items:center;gap:8px;min-width:0">${av(PL[r.id],30)}<span style="font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm(r.id)}${r.org?' <small style="color:var(--muted)">/O</small>':''}</span></span>
-    <span style="text-align:right">${r.w}–${r.l}</span><b style="text-align:right">${r.pct}%</b></div>`).join(''):'<p style="padding:16px;margin:0">No games finished yet.</p>'}</div>`;}
-function alertsMe(){
-  const t={on:'On for this phone.',off:"Off. Turn them on to hear when you're next and which court to go to.",
-    install:'On iPhone, add this page to your Home Screen first (Share, then Add to Home Screen). Then open it from there and turn alerts on.',
-    oldios:'Your iPhone needs iOS 16.4 or newer for alerts.',denied:'Blocked. Allow notifications for this site in your phone settings.',
-    unsupported:"This browser can't show alerts. Try Chrome on Android or Safari on iPhone.",checking:'Checking…'}[push]||'';
-  return `<div class="card"><div class="lb">Court alerts</div><p style="margin:6px 0 ${push==='on'||push==='off'?'12px':'0'};font-size:15px">${t}</p>
-    ${push==='on'?`<div style="display:grid;gap:8px"><button class="b" data-act="pushtest">Send me a test alert</button><button class="b q" data-act="pushoff">Turn off alerts</button></div>`
-      :push==='off'?'<button class="b" data-act="pushon">Turn on alerts</button>':''}</div>`;
+  ${q.map((id,i)=>`<div class="wl ${id===me.id?'mine':''}"><span style="width:26px">${i+1}</span>${av(pl(id),30)}<span>${nmP(id)}${id===me.id?' (you)':''}</span></div>`).join('')||'<p style="color:var(--muted)">Nobody waiting.</p>'}`;
 }
-function meV(){const mine=matches.filter(m=>(m.team1||[]).includes(me.id)||(m.team2||[]).includes(me.id)).sort((a,b)=>ms(a.created_at)-ms(b.created_at));
-  return `<div style="text-align:center">${av(PL[me.id]||me,84)}<div class="ser" style="font-size:30px;margin-top:8px">${esc(me.name)}</div></div>
-  <div class="card"><div class="lb">Tonight's games</div>${mine.length?mine.map((m,i)=>{const a=(m.team1||[]).includes(me.id),my=a?m.team1:m.team2,op=a?m.team2:m.team1,ms1=a?m.score1:m.score2,os=a?m.score2:m.score1,won=ms1>os;
-    return `<div class="row" style="align-items:flex-start"><div style="flex:1;font-size:15px"><b>Game ${i+1}</b> · with ${nm(my.find(x=>x!==me.id)||'')}<br><span style="color:var(--muted)">vs ${op.map(nm).join(' + ')}</span></div>
-      <div style="text-align:right;font-weight:800;color:${won?'#4F5E0A':'var(--muted)'}">${ms1}–${os}<br>${won?'Won':'Lost'}</div></div>`;}).join(''):'<p style="margin:8px 0 0">No games finished yet.</p>'}</div>
-  ${alertsMe()}
-  <div class="card"><div class="lb">This phone</div><p style="margin:6px 0 12px;font-size:15px">This phone is remembered, so you won't need your PIN next session.</p><button class="b q" data-act="notme">Not ${esc(me.name)}? Sign out</button></div>`;}
-function passV(){return `<div class="ser" style="font-size:30px">The Aftershift Pass</div><div class="card"><p style="margin:0;font-size:16px">Your loyalty stamps will appear here soon.</p></div>`;}
-function nav(){const T=[['home','Home'],['courts','Courts'],['ranks','Ranks'],['pass','Pass'],['me','Me']];
+function ranksPart(){const div=social()?'social':(pl(me.id).division||'regular'),rows=standingsOf(tm,div),ranked=rows.filter(r=>!r.org);
+  return `<div style="font-size:14px;color:var(--muted);margin-top:12px">${DIVN[div]||div} · live · win %, then streak, then point difference</div>
+  ${ranked.length?podiumHTML(ranked,false):''}
+  ${rows.length?tableHTML(rows,ranked.length>0):'<div class="card">No games finished yet.</div>'}`;}
+function liveV(){
+  const r=record(tm,me.id);
+  return `${backBar('tback')}
+  <div class="ser" style="font-size:26px;margin-top:8px;line-height:1.15">${esc(S.session.label||'Today')}</div>
+  <div style="font-size:14px;color:var(--muted)">${fmtDate(S.session.date,true)}</div>
+  ${alertMsg?`<div class="alert"><div style="flex:1"><b>${alertMsg[0]}</b>${alertMsg[1]}</div><button class="link" style="color:#fff" data-act="dismiss">OK</button></div>`:''}
+  <div class="seg">${[['me','My status'],['courts','Courts'],['ranks','Ranks']].map(([k,l])=>`<button class="${tsub===k?'on':''}" data-act="tsub" data-v="${k}">${l}</button>`).join('')}</div>
+  ${tsub==='me'?`${hero()}${payCard()}<div class="stat3" style="margin-top:14px"><div><b>${r.w}</b><span>Won</span></div><div><b>${r.l}</b><span>Lost</span></div><div><b>${r.gp?r.pct+'%':'–'}</b><span>Win %</span></div></div>${alertsCard()}`
+    :tsub==='courts'?courtsPart():ranksPart()}`;
+}
+
+/* ---------- sign-in screens ---------- */
+function msgV(title,body){return `${topLogo()}<div style="text-align:center;margin-top:10vh"><div class="ser" style="font-size:32px">${title}</div><p style="font-size:17px">${body}</p></div>`;}
+function welcomeV(){return `<div style="margin-top:6vh">${LOGO()}</div><div style="text-align:center;margin-top:5vh"><div class="ser" style="font-size:32px">Welcome to Aftershift</div>
+  <p style="font-size:16px">Sign in once at a session: scan tonight's QR and enter your PIN.</p></div>
+  <div style="margin-top:16px"><button class="b" data-act="scan">📷 Scan tonight's QR</button></div>
+  <p style="font-size:14px;color:var(--muted);text-align:center;margin-top:14px">Ask an organiser for the QR. After this, the app remembers you: your profile, ranks, photos and sessions are always here.</p>`;}
+function scanV(){return `${backBar('scanstop')}
+  <div class="ser" style="font-size:28px;margin:12px 0 10px;text-align:center">Point at tonight's QR</div>
+  <div style="border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1/1"><video id="cam" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover"></video></div>
+  <p style="text-align:center;font-size:15px;color:var(--muted)">Hold steady. It opens by itself.</p>`;}
+function pickV(){const list=Q.S.players.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  return `${backBar('toticket')}<div class="lb" style="margin-top:16px">${esc(Q.S.session.label||'Tonight')}</div><div class="ser" style="font-size:32px;margin:2px 0 14px">Who are you?</div>
+  ${list.length?`<div class="grid3">${list.map(p=>`<button class="pp" data-act="pick" data-id="${esc(p.id)}">${av(p,54)}<span>${esc(p.name)}</span></button>`).join('')}</div>`:'<p>Nobody is on tonight\'s list yet.</p>'}
+  <p style="font-size:14px;color:var(--muted);margin-top:16px">Only players registered for tonight appear here. Not listed? Talk to an organiser.</p>`;}
+function confirmV(){return `${topLogo()}<div style="text-align:center;margin-top:5vh">${av(pick,110)}<div class="ser" style="font-size:30px;margin-top:14px">Are you sure you're ${esc(pick.name)}?</div>
+  <p style="color:var(--muted)">Only continue if this is you. Your games and stamps are linked to this name.</p>
+  <div style="display:grid;gap:10px;margin-top:20px"><button class="b" data-act="yes">Yes, that's me</button><button class="b q" data-act="pickagain">No, go back</button></div></div>`;}
+function padV(title,sub){const d=[0,1,2,3].map(i=>`<i class="${i<pin.length?'on':''}"></i>`).join('');
+  return `${backBar('pickagain')}
+  <div style="text-align:center;margin-top:10px">${av(pick,80)}<div class="ser" style="font-size:28px;margin-top:8px">${title}</div><div style="color:var(--muted);font-size:15px">${sub}</div></div>
+  <div class="dots">${d}</div>${msg?`<p class="err">${esc(msg)}</p>`:''}
+  <div class="pad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button class="key" data-act="key" data-v="${k}">${k}</button>`).join('')}</div>`;}
+function checkinV(){return `${topLogo()}<div style="text-align:center;margin-top:6vh">${av(pick,90)}<div class="ser" style="font-size:28px;margin-top:12px">Check in first</div>
+  <p style="font-size:16px">Ask an organiser to mark you as <b>Arrived</b>, then tap below.</p>
+  <div style="display:grid;gap:10px;margin-top:16px"><button class="b" data-act="yes">I've checked in, try again</button><button class="b q" data-act="pickagain">Go back</button></div></div>`;}
+function nav(){const T=[['home','Home'],['ranks','Ranks'],['photos','Photos'],['pass','Pass'],['me','Me']];
   return `<nav class="nav">${T.map(([k,l])=>`<button class="${tab===k?'on':''}" data-act="tab" data-v="${k}"><span>${l}</span></button>`).join('')}</nav>`;}
 
 function render(){
   let h='';$('#navwrap').innerHTML='';
-  if(view==='expired')h=msgV('This QR has expired','It may be more than 6 hours old, or the session has ended.<br>Ask an organiser for tonight\'s QR.<br><br><span style="font-size:15px;color:var(--muted)">If you turned on court alerts, they stay on for your next session.</span>');
-  else if(view==='error')h=msgV('Something went wrong','Check your internet connection and scan again.');
-  else if(view==='ticket')h=ticket();
+  if(view==='install')h=installV();
+  else if(view==='welcome')h=welcomeV();
+  else if(view==='scan')h=scanV();
+  else if(view==='qticket')h=ticketV(Q.S,true);
   else if(view==='pick')h=pickV();
   else if(view==='confirm')h=confirmV();
   else if(view==='login')h=padV('Hi, '+esc(pick.name),'Enter your 4-digit PIN');
   else if(view==='create')h=padV(pinFirst?'Enter it again':'Create your PIN',pinFirst?'To make sure it\'s right':'Tip: use the last 4 digits of your phone number');
   else if(view==='checkin')h=checkinV();
-  else if(view==='notlisted')h=msgV('You\'re not on tonight\'s list','Talk to an organiser to be added.')+`<div style="text-align:center"><button class="link" data-act="notme">Not ${esc(me.name)}?</button></div>`;
-  else if(view==='ended')h=msgV('Session ended','Thanks for playing tonight. See you next session.');
-  else if(view==='dash'){h={home:homeV,courts:courtsV,ranks:ranksV,pass:passV,me:meV}[tab]();$('#navwrap').innerHTML=nav();}
+  else if(view==='error')h=msgV('Something went wrong','Check your internet connection, then try again.')+'<div style="margin-top:16px"><button class="b" data-act="reload">Try again</button></div>';
+  else if(view==='app'){
+    if(resultsOpen)h=resultsV();
+    else if(tonight&&S)h=tview==='ticket'?ticketV(S,false):liveV();
+    else{h={home:homeV,ranks:ranksV,photos:photosV,pass:passV,me:meV}[tab]();$('#navwrap').innerHTML=nav();}
+  }
   else h='<p style="text-align:center;margin-top:30vh">Loading…</p>';
   $('#app').innerHTML=h;
 }
-setInterval(()=>{if(view!=='dash')return;document.querySelectorAll('[data-timer]').forEach(el=>{const c=courts.find(x=>String(x.id)===el.dataset.timer);if(!c||!c.started_at||filled(c)<4)return;
+setInterval(()=>{if(!liveOpen())return;document.querySelectorAll('[data-timer]').forEach(el=>{const c=courts.find(x=>String(x.id)===el.dataset.timer);if(!c||!c.started_at||filled(c)<4)return;
   const r=remaining(c);el.textContent=el.dataset.left?(r?fmt(r)+' left':"Time's up"):(r?fmt(r):"Time's up");});},1000);
-
-/* ---------- PIN ---------- */
-async function signedIn(p,device){setDev(device);me={id:p.id,name:p.name,photo:p.photo,division:p.division};msg='';await enterDash();}
-async function onPin(){
-  if(view==='login'){
-    const r=await sb.rpc('portal_login',{p_token:token,p_player:pick.id,p_pin:pin});pin='';
-    if(r.error){msg='Could not check your PIN. Try again.';return render();}
-    const d=r.data;
-    if(d.ok)return signedIn(pick,d.device);
-    if(d.reason==='expired'){view='expired';return render();}
-    if(d.reason==='not_arrived'){view='checkin';msg='';return render();}
-    if(d.reason==='no_pin'){view='create';pinFirst='';msg='';return render();}
-    msg=d.reason==='locked'||d.tries_left<=0?'Too many wrong tries. Wait 15 minutes or ask an organiser to reset your PIN.':`Wrong PIN. ${d.tries_left} ${d.tries_left===1?'try':'tries'} left.`;
-    return render();}
-  if(view==='create'){
-    if(!pinFirst){pinFirst=pin;pin='';msg='';return render();}
-    if(pin!==pinFirst){pin='';pinFirst='';msg="The PINs didn't match. Let's try again.";return render();}
-    const r=await sb.rpc('portal_create_pin',{p_token:token,p_player:pick.id,p_pin:pin});pin='';pinFirst='';
-    if(r.error){msg='Could not save your PIN. Try again.';return render();}
-    const d=r.data;
-    if(d.ok){toast('PIN saved');return signedIn(pick,d.device);}
-    if(d.reason==='pin_exists'){view='login';msg='This name already has a PIN. Enter it below.';return render();}
-    if(d.reason==='not_arrived'){view='checkin';msg='';return render();}
-    if(d.reason==='expired'){view='expired';return render();}
-    msg='Please use 4 numbers.';return render();}
-}
-async function afterConfirm(){
-  await refreshSession();if(view==='expired')return render();
-  const p=S.players.find(x=>x.id===pick.id);if(!p){view='pick';return render();}
-  pick=p;pin='';pinFirst='';msg='';
-  view=!p.arrived?'checkin':p.has_pin?'login':'create';render();
-}
 
 /* ---------- taps ---------- */
 let busy=false;
@@ -431,21 +765,35 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
   try{switch(d.act){
     case 'copy':{const v=d.v;try{await navigator.clipboard.writeText(v);}catch(_){const t=document.createElement('textarea');t.value=v;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();}
       el.textContent='✓';setTimeout(()=>el.textContent='Copy',1400);break;}
-    case 'paysel': paySel=d.v;store(PKEY,paySel);payErr=false;render();break;
-    case 'join':
+    case 'noapp': store(NOAPP,'1');await proceed();break;
+    case 'install': if(deferredInstall){deferredInstall.prompt();try{await deferredInstall.userChoice;}catch(_){}deferredInstall=null;render();}break;
+    case 'tab': tab=d.v;resultsOpen=false;render();scrollTo(0,0);break;
+    case 'rdiv': rDiv=d.v;render();break;
+    case 'results': resSid=Number(d.sid);resDiv=null;resultsOpen=true;render();scrollTo(0,0);break;
+    case 'rback': resultsOpen=false;render();scrollTo(0,0);break;
+    case 'resdiv': resDiv=d.v;render();break;
+    case 'tonight': if(!S)break;tonight=true;alertMsg=null;scrollTo(0,0);
+      if(payInfo&&(payInfo.paid||payInfo.declared))await startLive();else{tview='ticket';render();}break;
+    case 'tback': stopLive();tonight=false;tab='home';render();scrollTo(0,0);break;
+    case 'tsub': tsub=d.v;render();break;
+    case 'paysel': {paySel=d.v;const sid=view==='qticket'?Q.S.session.id:(S&&S.session.id);if(sid)store(payKey(sid),paySel);payErr=false;render();break;}
+    case 'qjoin':
       if(!paySel){payErr=true;render();const b=$('#paybox');if(b)b.scrollIntoView({behavior:'smooth',block:'center'});break;}
-      if(me){if(S.players.some(p=>p.id===me.id)){await enterDash();}else{view='notlisted';render();}}
-      else{view='pick';render();scrollTo(0,0);}break;
-    case 'back': view='ticket';render();break;
-    case 'pick': pick=S.players.find(p=>p.id===d.id);view='confirm';render();scrollTo(0,0);break;
+      view='pick';render();scrollTo(0,0);break;
+    case 'tjoin':
+      if(!paySel){payErr=true;render();const b=$('#paybox');if(b)b.scrollIntoView({behavior:'smooth',block:'center'});break;}
+      await declarePay();await loadPay();scrollTo(0,0);await startLive();break;
+    case 'toticket': view='qticket';render();break;
+    case 'dismiss': alertMsg=null;render();break;
+    case 'scan': await startScan();break;
+    case 'scanstop': stopScan();view=prevView;render();break;
+    case 'pick': pick=Q.S.players.find(p=>p.id===d.id);view='confirm';render();scrollTo(0,0);break;
     case 'pickagain': pick=null;pin='';pinFirst='';msg='';view='pick';render();break;
     case 'yes': await afterConfirm();break;
-    case 'retry': await afterConfirm();break;
     case 'key': if(d.v==='⌫')pin=pin.slice(0,-1);else if(pin.length<4)pin+=d.v;render();if(pin.length===4)await onPin();break;
-    case 'notme': {await disablePush();const dev=getDev();if(dev)await sb.rpc('portal_logout',{p_device:dev});setDev(null);me=null;payInfo=null;if(chan){sb.removeChannel(chan);chan=null;}
-      alertMsg=null;tab='home';view='pick';render();break;}
-    case 'tab': tab=d.v;render();scrollTo(0,0);break;
-    case 'dismiss': alertMsg=null;render();break;
+    case 'notme': {await disablePush();const dev=getDev();if(dev)await sb.rpc('portal_logout',{p_device:dev});setDev(null);stopLive();
+      me=null;S=null;payInfo=null;tonight=false;resultsOpen=false;tab='home';
+      if(URL_TOKEN)await openToken(URL_TOKEN);else{view='welcome';render();}break;}
     case 'pushon': await enablePush();break;
     case 'pushoff': await disablePush();render();toast('Alerts are off');break;
     case 'pushhide': pushHide=true;store(HKEY,'1');render();toast('You can turn alerts on any time in Me');break;
@@ -453,7 +801,9 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
       if(r.data&&r.data.ok)toast('Test sent. Check your notifications.');
       else if(r.data&&r.data.reason==='wait')toast('Wait 30 seconds before another test');
       else{toast('Alerts are off on this phone. Turn them on again.');push='off';render();}break;}
+    case 'reload': location.reload();break;
   }}catch(err){console.error(err);toast(err&&err.message?err.message:'Something went wrong. Try again.');}finally{busy=false;}});
+document.addEventListener('change',e=>{if(e.target.id==='rmonth'){rMonth=e.target.value;render();}});
 
 start().catch(err=>{console.error(err);view='error';render();});
 </script>
