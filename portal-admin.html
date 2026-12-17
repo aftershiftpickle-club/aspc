@@ -23,6 +23,7 @@ h1{font-size:30px}h2{font-size:24px;margin-bottom:.3rem}
 .b{border:0;background:var(--lime);color:var(--ink);font:800 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:12px 18px;cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;gap:.4rem}
 .b.q{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line2)}
 .b.r{background:#fff;color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
+.b:disabled{opacity:.35;cursor:default}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:1rem 0}
 .tabs button{border:0;background:#E1E0DE;color:var(--muted);font:800 14px var(--sans);border-radius:999px;padding:10px 16px;cursor:pointer;min-height:44px}
 .tabs button.on{background:var(--lime);color:var(--ink)}
@@ -43,12 +44,21 @@ select:focus,input:focus{outline:0;border-color:var(--lime)}
 .pm button.on.none{background:#F1EADB;border-color:#E3D3B4;color:#6B4F1D}
 .pm button.said{border-color:#C98A00;color:#8A5A00}
 .said-tag{display:inline-block;background:#FFF1D1;color:#8A5A00;border-radius:999px;padding:2px 10px;font-weight:800;font-size:13px;margin-top:2px}
+.rwbtn{border:0;background:var(--ink);color:#C2D437;border-radius:999px;padding:8px 13px;font:800 13px var(--sans);cursor:pointer;min-height:40px;margin:4px 6px 0 0}
+.rw-used{display:inline-flex;align-items:center;gap:6px;background:#EEF2D6;color:var(--ok);border-radius:999px;padding:4px 4px 4px 12px;font-weight:800;font-size:13px;margin-top:4px}
+.rw-used button{border:0;background:#fff;color:var(--muted);border-radius:999px;padding:6px 10px;font:800 12px var(--sans);cursor:pointer;min-height:32px}
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:14px}
 .sum div{background:#F7F6F4;border-radius:12px;padding:10px 12px}
 .sum b{display:block;font-size:24px}
-.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-weight:800;font-size:13px;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font-weight:800;font-size:13px;white-space:nowrap}
 .pill.ok{background:#EEF2D6;color:var(--ok)}.pill.lock{background:#FBE3DD;color:var(--red)}.pill.grey{background:#EDECEA;color:var(--muted)}
+.pill .x{border:0;background:none;color:var(--muted);font:800 16px var(--sans);cursor:pointer;padding:0 2px;line-height:1}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.mbar{height:8px;border-radius:999px;background:#E1E0DE;overflow:hidden;margin-top:6px;max-width:260px}
+.mbar i{display:block;height:100%;background:var(--lime)}
+.cardset{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;background:#FAFAF8}
+.rwrow{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.rwrow .f{margin-bottom:8px}
 .modal{position:fixed;inset:0;background:rgba(36,33,28,.55);z-index:55;display:grid;place-items:center;padding:20px}
 .modal .box{max-width:440px;width:100%;margin:0}
 .big{position:fixed;inset:0;background:#fff;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center}
@@ -74,10 +84,13 @@ const FIELDS=[['venue','Venue'],['session_time','Session time'],['division_note'
   ['court_rate','Court rate'],['paddle_rate','Paddle rental'],['ziina_url','Ziina payment link'],
   ['bank_name','Bank'],['account_name','Account name'],['account_no','Account number'],['iban','IBAN']];
 const METHODS=[['none','Not paid'],['cash','Cash'],['ziina','Ziina'],['bank','Bank']];
-const MNAME={cash:'Cash',ziina:'Ziina',bank:'Bank transfer'};
+const MNAME={cash:'Cash',ziina:'Ziina',bank:'Bank transfer',pass:'Free pass'};
+const KINDS=[['free','Free session'],['half','½ off a session'],['custom','Other (type below)']];
+const DEF_LABEL={free:'Free session',half:'½ off a session',custom:''};
 
-let user=null,sessions=[],cur=null,portal=null,settings={},adminSet={},roster=[],pay={},tab='qr',orgDraft=null,big=false,editSheet=false;
+let user=null,sessions=[],cur=null,portal=null,settings={},adminSet={},roster=[],pay={},rewards={},tab='qr',orgDraft=null,big=false,editSheet=false;
 let access=null,accQ='',accF='pin',ask=null;
+let passData=null,passQ='',cardsDraft=null,give=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const need=r=>{if(r.error)throw r.error;return r.data;};
@@ -95,6 +108,9 @@ function leftText(){const m=Math.max(0,Math.round((new Date(portal.expires_at)-D
 const merged=()=>({...settings,...((portal&&portal.overrides)||{})});
 const isLocked=p=>!!(p.locked_until&&new Date(p.locked_until)>new Date());
 const firstName=n=>String(n||'this player').split(' ')[0];
+/* "AED 30" → "AED 15" */
+function halfRate(s){if(!s)return null;const m=String(s).match(/\d+(?:\.\d+)?/);return m?String(s).replace(m[0],String(Math.round(Number(m[0])/2*100)/100)):String(s)+' (½ off)';}
+const avHTML=p=>`<span class="av" style="${p.photo_url?`background-image:url('${esc(p.photo_url)}')`:''}">${p.photo_url?'':esc(String(p.name||'?').slice(0,2).toUpperCase())}</span>`;
 
 /* ---------- data ---------- */
 async function loadAll(){
@@ -106,7 +122,7 @@ async function loadAll(){
 }
 async function loadSession(){
   orgDraft=null;
-  if(!cur){portal=null;roster=[];pay={};return;}
+  if(!cur){portal=null;roster=[];pay={};rewards={};return;}
   const [p,r,py]=await Promise.all([
     sb.from('session_portal').select('*').eq('session_id',cur).maybeSingle(),
     sb.from('session_players').select('player_id,status').eq('session_id',cur),
@@ -117,13 +133,25 @@ async function loadSession(){
   const byId=Object.fromEntries(pl.map(x=>[x.id,x]));
   roster=rows.map(x=>({...(byId[x.player_id]||{id:x.player_id,name:x.player_id}),status:x.status})).sort((a,b)=>a.name.localeCompare(b.name));
   pay=Object.fromEntries(need(py).map(x=>[x.player_id,x]));
+  rewards={};
+  if(ids.length){try{
+    const rw=need(await sb.from('pass_rewards').select('*').in('player_id',ids).or(`used_at.is.null,used_session.eq.${cur}`).order('created_at'));
+    rw.forEach(x=>(rewards[x.player_id]=rewards[x.player_id]||[]).push(x));
+  }catch(e){console.warn('Pass not set up yet',e);}}
 }
 async function loadAccess(){access=need(await sb.rpc('admin_player_access'))||[];}
+async function loadPass(){
+  const [o,s]=await Promise.all([sb.rpc('admin_pass_overview'),sb.from('pass_settings').select('cards').eq('id',1).maybeSingle()]);
+  passData={players:need(o)||[],cards:((need(s)||{}).cards)||[[]]};cardsDraft=null;
+}
 
 /* ---------- Google Sheet ---------- */
+function methodText(rec){if(!rec||!rec.paid)return '';
+  if(rec.method==='pass')return 'Free pass';
+  return (MNAME[rec.method]||rec.method||'')+(rec.reward_kind==='half'?' (½ off)':'');}
 function sheetRow(p,rec){const s=curS(),said=rec&&rec.declared_method?(MNAME[rec.declared_method]||rec.declared_method):'';
   return {session_id:cur,session_date:s.session_date,session:s.label||'',player:p.name,player_id:p.id,
-    paid:!!(rec&&rec.paid),method:rec&&rec.paid?(MNAME[rec.method]||rec.method||''):(said?'Says: '+said:''),
+    paid:!!(rec&&rec.paid),method:rec&&rec.paid?methodText(rec):(said?'Says: '+said:''),
     amount:rec&&rec.paid?(rec.amount||''):'',by:(rec&&rec.paid&&rec.marked_by)||''};}
 async function sendSheet(rows){
   if(!adminSet.sheet_url)return false;
@@ -141,10 +169,10 @@ function render(){
   const s=curS();
   $('#app').innerHTML=`<div class="top">${LOGO}<span class="grow"></span>
       <a class="b q" href="admin.html">← Back to admin</a><button class="b q" data-act="out">Sign out</button></div>
-    <h1>Player portal</h1><p class="note">QR code, ticket page, payments and player access.</p>
+    <h1>Player portal</h1><p class="note">QR code, ticket page, payments, player access and the Aftershift Pass.</p>
     ${sessions.length?`<label class="f" style="max-width:520px"><span>Session</span><select id="pick">${sessions.map(x=>`<option value="${x.id}" ${x.id===cur?'selected':''}>${fmtDate(x.session_date)} · ${esc(x.label||'Session')}${x.status==='live'?' · LIVE':x.status==='ended'?' · ended':''}</option>`).join('')}</select></label>`:'<p>No sessions yet. Create one in the admin panel first.</p>'}
-    ${s?`<div class="tabs">${[['qr','Session QR'],['ticket','Ticket page'],['pay','Payments'],['access','Player access']].map(([k,l])=>`<button data-act="tab" data-v="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>
-    ${{qr:qrView,ticket:ticketView,pay:payView,access:accessView}[tab]()}`:''}`;
+    ${s?`<div class="tabs">${[['qr','Session QR'],['ticket','Ticket page'],['pay','Payments'],['access','Player access'],['pass','Pass']].map(([k,l])=>`<button data-act="tab" data-v="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>
+    ${{qr:qrView,ticket:ticketView,pay:payView,access:accessView,pass:passView}[tab]()}`:''}`;
   if(tab==='qr'&&portal&&qrState()==='live'&&window.QRCode)new QRCode($('#qrbox'),{text:link(),width:180,height:180,colorDark:'#24211C',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
 }
 function qrView(){
@@ -179,8 +207,8 @@ function ticketView(){
     <div class="btns" style="margin-top:20px"><button class="b" data-act="saveall">Save for all sessions</button><button class="b q" data-act="saveone">Save for this session only</button></div></div>`;
 }
 function payView(){
-  const cnt={none:0,cash:0,ziina:0,bank:0},waiting=roster.filter(p=>{const r=pay[p.id];return r&&!r.paid&&r.declared_method;}).length;
-  roster.forEach(p=>{const r=pay[p.id];cnt[r&&r.paid?(r.method||'cash'):'none']++;});
+  const cnt={none:0,cash:0,ziina:0,bank:0,pass:0},waiting=roster.filter(p=>{const r=pay[p.id];return r&&!r.paid&&r.declared_method;}).length;
+  roster.forEach(p=>{const r=pay[p.id],k=r&&r.paid?(r.method||'cash'):'none';cnt[k]=(cnt[k]||0)+1;});
   const sheet=adminSet.sheet_url&&!editSheet
     ?`<div class="box"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div class="grow"><b style="color:var(--ok)">✓ Connected to Google Sheet</b><div class="note" style="margin:0">Every tap is copied to your sheet automatically.</div></div>
        <button class="b q" data-act="sendall">Send all to sheet</button><button class="b q" data-act="editsheet">Change link</button></div></div>`
@@ -189,14 +217,18 @@ function payView(){
        <div class="btns" style="margin-top:4px"><button class="b" data-act="savesheet">Save link</button>${adminSet.sheet_url?'<button class="b q" data-act="cancelsheet">Cancel</button>':''}</div></div>`;
   return `${sheet}<div class="box"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><h2 class="grow">Payments</h2>
       <button class="b q" data-act="refresh">↻ Refresh</button><button class="b q" data-act="csv">⬇ Download</button></div>
-    <p class="note">Players tick how they paid when they join. Tap the matching button once the money arrives.</p>
-    <div class="sum"><div>Cash<b>${cnt.cash}</b></div><div>Ziina<b>${cnt.ziina}</b></div><div>Bank<b>${cnt.bank}</b></div><div>Not paid<b>${cnt.none}</b></div><div style="background:#FFF1D1">Waiting to confirm<b>${waiting}</b></div></div>
+    <p class="note">Players tick how they paid when they join. Tap the matching button once the money arrives. Pass rewards show under the player's name in black: tap one to use it tonight.</p>
+    <div class="sum"><div>Cash<b>${cnt.cash}</b></div><div>Ziina<b>${cnt.ziina}</b></div><div>Bank<b>${cnt.bank}</b></div><div>Free pass<b>${cnt.pass}</b></div><div>Not paid<b>${cnt.none}</b></div><div style="background:#FFF1D1">Waiting to confirm<b>${waiting}</b></div></div>
     ${roster.length?roster.map(p=>{const r=pay[p.id],m=r&&r.paid?(r.method||'cash'):'none',said=r&&!r.paid&&r.declared_method?r.declared_method:'';
-      return `<div class="row"><span class="av" style="${p.photo_url?`background-image:url('${esc(p.photo_url)}')`:''}">${p.photo_url?'':esc(p.name.slice(0,2).toUpperCase())}</span>
+      const rw=rewards[p.id]||[],ready=rw.filter(x=>!x.used_at),usedNow=rw.find(x=>x.used_at&&Number(x.used_session)===Number(cur));
+      return `<div class="row">${avHTML(p)}
       <div class="grow" style="min-width:160px"><div style="font-weight:800;font-size:17px">${esc(p.name)}</div>
-        <div style="font-size:14px;color:var(--muted)">${p.status==='expected'?'Registered, not arrived':'Arrived'}${r&&r.paid&&r.marked_by?' · confirmed by '+esc(r.marked_by.split('@')[0]):''}</div>
-        ${said?`<span class="said-tag">Says: ${esc(MNAME[said]||said)}</span>`:''}</div>
-      <div class="pm">${METHODS.map(([k,l])=>`<button class="${m===k?'on '+k:''}${said===k?' said':''}" data-act="method" data-id="${esc(p.id)}" data-v="${k}">${l}</button>`).join('')}</div></div>`;}).join('')
+        <div style="font-size:14px;color:var(--muted)">${p.status==='expected'?'Registered, not arrived':'Arrived'}${r&&r.paid&&r.marked_by?' · confirmed by '+esc(r.marked_by.split('@')[0]):''}${r&&r.paid&&r.amount?' · '+esc(r.amount):''}</div>
+        ${said?`<span class="said-tag">Says: ${esc(MNAME[said]||said)}</span>`:''}
+        ${usedNow?`<div><span class="rw-used">✓ ${esc(usedNow.label)} used tonight <button data-act="unusereward" data-id="${usedNow.id}">Undo</button></span></div>`
+          :ready.length?`<div>${ready.map(x=>`<button class="rwbtn" data-act="usereward" data-id="${x.id}" data-p="${esc(p.id)}">🎟 ${esc(x.label)}</button>`).join('')}</div>`:''}</div>
+      ${m==='pass'?'<span class="pill ok" style="font-size:14px;padding:8px 14px">✓ Free pass</span>'
+        :`<div class="pm">${METHODS.map(([k,l])=>`<button class="${m===k?'on '+k:''}${said===k?' said':''}" data-act="method" data-id="${esc(p.id)}" data-v="${k}">${l}</button>`).join('')}</div>`}</div>`;}).join('')
       :'<p class="note">Nobody added to this session yet. Add players in the admin panel.</p>'}</div>`;
 }
 function accessView(){
@@ -226,13 +258,56 @@ function accessList(){
     const acts=[lk?`<button class="b" data-act="unlock" data-id="${id}">Unlock</button>`:'',
       p.has_pin?`<button class="b q" data-act="reset" data-id="${id}">Reset PIN</button>`:'',
       ph?`<button class="b q" data-act="phones" data-id="${id}">Remove phones</button>`:''].join('');
-    return `<div class="row"><span class="av" style="${p.photo_url?`background-image:url('${esc(p.photo_url)}')`:''}">${p.photo_url?'':esc(String(p.name||'?').slice(0,2).toUpperCase())}</span>
+    return `<div class="row">${avHTML(p)}
       <div class="grow" style="min-width:160px"><div style="font-weight:800;font-size:17px">${esc(p.name)}</div>
         <div style="font-size:14px;color:var(--muted)">${esc(sub)}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${lk?'<span class="pill lock">Locked</span>':p.has_pin?'<span class="pill ok">PIN set</span>':'<span class="pill grey">No PIN</span>'}
           ${p.has_pin||ph?`<span class="pill grey">${ph?ph+(ph===1?' phone':' phones'):'No phones'}</span>`:''}</div></div>
       <div class="acts">${acts||'<span class="note" style="margin:0">Nothing to do</span>'}</div></div>`;}).join('');
 }
+/* ---------- PASS ---------- */
+function passView(){
+  if(!passData)return `<div class="box"><p class="note" style="margin:0">Loading the Pass…</p></div>`;
+  if(!cardsDraft)cardsDraft=JSON.parse(JSON.stringify(passData.cards&&passData.cards.length?passData.cards:[[]]));
+  const ballOpts=v=>Array.from({length:10},(_,i)=>i+1).map(b=>`<option value="${b}" ${Number(v)===b?'selected':''}>Ball ${b}</option>`).join('');
+  const kindOpts=v=>KINDS.map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('');
+  return `<div class="box"><h2>Pass rewards</h2>
+    <p class="note">Choose which balls give a reward on each card. Ball 10 always completes a card, and the player then starts the next card. A card that isn't set up here uses Card 1's rewards. Changes apply to rewards earned from now on.</p>
+    ${cardsDraft.map((card,ci)=>`<div class="cardset"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b class="grow" style="font-size:17px">Card ${ci+1}${ci===0?' <span class="note" style="font-size:14px">(also used for any card not set up)</span>':''}</b>
+        ${ci>0?`<button class="b r" data-act="cardrm" data-c="${ci}">Remove card</button>`:''}</div>
+      ${card.map((rw,ri)=>`<div class="rwrow">
+        <label class="f" style="flex:0 0 120px"><span>Ball</span><select data-cf="ball" data-c="${ci}" data-r="${ri}">${ballOpts(rw.ball)}</select></label>
+        <label class="f" style="flex:1 1 170px"><span>Reward</span><select data-cf="kind" data-c="${ci}" data-r="${ri}">${kindOpts(rw.kind)}</select></label>
+        <label class="f" style="flex:2 1 200px"><span>Shown to players as</span><input data-cf="label" data-c="${ci}" data-r="${ri}" value="${esc(rw.label)}" placeholder="e.g. Free paddle rental"></label>
+        <button class="b q" style="margin-bottom:8px" data-act="rwrm" data-c="${ci}" data-r="${ri}">Remove</button></div>`).join('')||'<p class="note" style="margin:0 0 8px">No rewards on this card yet.</p>'}
+      <button class="b q" data-act="rwadd" data-c="${ci}">+ Add reward</button></div>`).join('')}
+    <div class="btns"><button class="b q" data-act="cardadd">+ Add next card</button><button class="b" data-act="cardsave">Save rewards</button></div></div>
+  <div class="box"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><h2 class="grow">Players</h2><button class="b q" data-act="passload">↻ Refresh</button></div>
+    <p class="note">Balls are added automatically when you tap End session (everyone marked Arrived). The #1 in each open play division gets a free session when you Publish. Use − / + to fix a card by hand, and + Reward to give something extra.</p>
+    <input id="passq" placeholder="Search a name" value="${esc(passQ)}" autocomplete="off" style="max-width:360px;margin-bottom:8px">
+    <div id="passlist">${passList()}</div></div>
+  ${give?`<div class="modal"><div class="box"><h2>Give ${esc(firstName(give.name))} a reward</h2>
+    <label class="f"><span>Reward</span><select id="gkind">${KINDS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
+    <label class="f"><span>Shown to the player as</span><input id="glabel" value="Free session"></label>
+    <div class="btns" style="justify-content:flex-end"><button class="b q" data-act="giveno">Cancel</button><button class="b" data-act="givesave">Give reward</button></div></div></div>`:''}`;
+}
+function passList(){
+  const q=passQ.trim().toLowerCase();
+  const L=passData.players.filter(p=>!q||String(p.name||'').toLowerCase().includes(q))
+    .sort((a,b)=>(b.ready.length-a.ready.length)||(Number(b.total)-Number(a.total))||String(a.name).localeCompare(b.name));
+  if(!L.length)return '<p class="note">No player matches that name.</p>';
+  return L.map(p=>{const t=Math.max(0,Number(p.total)||0),card=Math.floor(t/10)+1,balls=t%10,id=esc(p.id);
+    return `<div class="row">${avHTML(p)}
+      <div class="grow" style="min-width:170px"><div style="font-weight:800;font-size:17px">${esc(p.name)}</div>
+        <div style="font-size:14px;color:var(--muted)">Card ${card} · ${balls} of 10 balls${t>=10?` · ${Math.floor(t/10)} card${t>=20?'s':''} done`:''}</div>
+        <div class="mbar"><i style="width:${balls*10}%"></i></div>
+        ${p.ready.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${p.ready.map(r=>`<span class="pill ok">🎟 ${esc(r.label)} <button class="x" data-act="passrm" data-id="${r.id}" aria-label="Remove ${esc(r.label)}">×</button></span>`).join('')}</div>`:''}</div>
+      <div class="acts"><button class="b q" data-act="passadj" data-id="${id}" data-v="-1" ${t?'':'disabled'} aria-label="Remove a ball">−</button>
+        <button class="b q" data-act="passadj" data-id="${id}" data-v="1" aria-label="Add a ball">+</button>
+        <button class="b q" data-act="passgive" data-id="${id}">+ Reward</button></div></div>`;}).join('');
+}
+function readCards(){if(!cardsDraft)return;document.querySelectorAll('[data-cf]').forEach(i=>{const c=Number(i.dataset.c),r=Number(i.dataset.r),f=i.dataset.cf;
+  if(cardsDraft[c]&&cardsDraft[c][r])cardsDraft[c][r][f]=f==='ball'?Number(i.value):i.value;});}
 
 /* ---------- actions ---------- */
 function readTicket(){const v={};document.querySelectorAll('[data-f]').forEach(i=>v[i.dataset.f]=i.value.trim()||null);
@@ -243,7 +318,10 @@ const accP=id=>(access||[]).find(p=>String(p.id)===String(id))||{};
 async function act(d){
   switch(d.act){
     case 'out': await sb.auth.signOut();user=null;render();break;
-    case 'tab': tab=d.v;ask=null;if(tab==='pay')await loadSession();if(tab==='access'){render();await loadAccess();}render();break;
+    case 'tab': tab=d.v;ask=null;give=null;if(tab==='pay')await loadSession();
+      if(tab==='access'){render();await loadAccess();}
+      if(tab==='pass'){render();await loadPass();}
+      render();break;
     case 'refresh': await loadSession();render();toast('Up to date');break;
     case 'make': {const row={session_id:cur,qr_token:rnd(),qr_active:true,expires_at:new Date(Date.now()+QR_HOURS*3600e3).toISOString()};
       portal=need(await sb.from('session_portal').upsert(row,{onConflict:'session_id'}).select().single());render();toast('New QR ready — works for '+QR_HOURS+' hours');break;}
@@ -266,11 +344,37 @@ async function act(d){
       portal=need(await sb.from('session_portal').upsert(row,{onConflict:'session_id'}).select().single());
       orgDraft=null;render();toast('Saved for this session only');break;}
     case 'clearov': portal=need(await sb.from('session_portal').update({overrides:null}).eq('session_id',cur).select().single());orgDraft=null;render();toast('Back to the saved details');break;
-    case 'method': {const paid=d.v!=='none';
-      const rec={session_id:cur,player_id:d.id,paid,method:paid?d.v:null,amount:paid?(merged().court_rate||null):null,marked_by:user.email,updated_at:new Date().toISOString()};
+    case 'method': {const old=pay[d.id]||{};
+      if(old.reward_kind==='free'){toast('This player used a free session tonight. Tap Undo next to it first.',true);break;}
+      const paid=d.v!=='none',rate=merged().court_rate||null;
+      const rec={session_id:cur,player_id:d.id,paid,method:paid?d.v:null,amount:paid?(old.reward_kind==='half'?halfRate(rate):rate):null,marked_by:user.email,updated_at:new Date().toISOString()};
       need(await sb.from('session_payments').upsert(rec,{onConflict:'session_id,player_id'}));
-      pay[d.id]={...(pay[d.id]||{}),...rec};render();
+      pay[d.id]={...old,...rec};render();
       const p=roster.find(x=>x.id===d.id);if(p)sendSheet([sheetRow(p,pay[d.id])]);break;}
+    /* ----- pass rewards in Payments ----- */
+    case 'usereward': {const p=roster.find(x=>String(x.id)===d.p),rw=(rewards[d.p]||[]).find(x=>String(x.id)===d.id);if(!p||!rw)break;
+      const old=pay[p.id]||{};
+      if(old.reward_id){toast('Only one reward per session. Undo the other one first.',true);break;}
+      if(!confirm(`Use "${rw.label}" for ${p.name} tonight?`))break;
+      const now=new Date().toISOString(),rate=merged().court_rate||null;
+      need(await sb.from('pass_rewards').update({used_at:now,used_session:cur,used_by:user.email}).eq('id',rw.id).is('used_at',null));
+      const base={session_id:cur,player_id:p.id,reward_id:rw.id,reward_kind:rw.kind,updated_at:now};
+      let rec;
+      if(rw.kind==='free')rec={...base,paid:true,method:'pass',amount:'Free',marked_by:user.email};
+      else if(rw.kind==='half')rec={...base,paid:!!old.paid,method:old.paid?old.method:null,amount:old.paid?halfRate(rate):null};
+      else rec={...base,paid:!!old.paid,method:old.paid?old.method:null,amount:old.paid?(old.amount||rate):null};
+      need(await sb.from('session_payments').upsert(rec,{onConflict:'session_id,player_id'}));
+      await loadSession();render();toast(`${rw.label} used for ${firstName(p.name)}`);
+      sendSheet([sheetRow(p,pay[p.id])]);break;}
+    case 'unusereward': {const rw=Object.values(rewards).flat().find(x=>String(x.id)===d.id);if(!rw)break;
+      const p=roster.find(x=>String(x.id)===String(rw.player_id));
+      if(!confirm(`Undo "${rw.label}"? It goes back to ${p?firstName(p.name):'the player'}'s ready rewards.`))break;
+      need(await sb.from('pass_rewards').update({used_at:null,used_session:null,used_by:null}).eq('id',rw.id));
+      const old=pay[rw.player_id]||{},rate=merged().court_rate||null;
+      const patch=rw.kind==='free'?{paid:false,method:null,amount:null,reward_id:null,reward_kind:null}
+        :{reward_id:null,reward_kind:null,amount:old.paid?rate:null};
+      need(await sb.from('session_payments').update({...patch,updated_at:new Date().toISOString()}).eq('session_id',cur).eq('player_id',rw.player_id));
+      await loadSession();render();toast('Undone');if(p)sendSheet([sheetRow(p,pay[p.id])]);break;}
     case 'editsheet': editSheet=true;render();break;
     case 'cancelsheet': editSheet=false;render();break;
     case 'savesheet': {const v=($('#sheeturl').value||'').trim()||null;
@@ -298,19 +402,46 @@ async function act(d){
     case 'yes': {const a=ask;ask=null;if(!a)break;
       try{need(await sb.rpc(a.fn,{p_player:String(a.id)}));await loadAccess();render();toast(a.done);}
       catch(err){render();throw err;}break;}
+    /* ----- pass tab ----- */
+    case 'passload': await loadPass();render();toast('Up to date');break;
+    case 'passadj': {const p=passData.players.find(x=>String(x.id)===d.id);
+      const r=need(await sb.rpc('admin_pass_adjust',{p_player:String(d.id),p_delta:Number(d.v)}));
+      if(p)p.total=r.total;await loadPass();render();toast(Number(d.v)>0?'Ball added':'Ball removed');break;}
+    case 'passgive': {const p=passData.players.find(x=>String(x.id)===d.id);if(!p)break;readCards();give={id:p.id,name:p.name};render();break;}
+    case 'giveno': give=null;render();break;
+    case 'givesave': {if(!give)break;const kind=$('#gkind').value,label=($('#glabel').value||'').trim()||DEF_LABEL[kind]||'Reward';
+      need(await sb.from('pass_rewards').insert({player_id:String(give.id),kind,label,source:'manual',source_ref:'manual:'+Date.now()+':'+rnd().slice(0,6)}));
+      const n=firstName(give.name);give=null;await loadPass();render();toast(`${label} given to ${n}`);break;}
+    case 'passrm': {const all=passData.players.flatMap(p=>p.ready.map(r=>({...r,pname:p.name}))),r=all.find(x=>String(x.id)===d.id);if(!r)break;
+      if(!confirm(`Remove "${r.label}" from ${r.pname}?`))break;
+      need(await sb.from('pass_rewards').delete().eq('id',r.id).is('used_at',null));await loadPass();render();toast('Reward removed');break;}
+    case 'rwadd': readCards();cardsDraft[Number(d.c)].push({ball:10,kind:'free',label:'Free session'});render();break;
+    case 'rwrm': readCards();cardsDraft[Number(d.c)].splice(Number(d.r),1);render();break;
+    case 'cardadd': readCards();cardsDraft.push([{ball:10,kind:'free',label:'Free session'}]);render();break;
+    case 'cardrm': readCards();if(!confirm(`Remove Card ${Number(d.c)+1}? Players on that card will use Card 1's rewards.`))break;cardsDraft.splice(Number(d.c),1);render();break;
+    case 'cardsave': {readCards();
+      const clean=cardsDraft.map(c=>c.filter(r=>r.ball>=1&&r.ball<=10).map(r=>{const kind=['free','half','custom'].includes(r.kind)?r.kind:'custom';
+        return {ball:Number(r.ball),kind,label:String(r.label||'').trim()||DEF_LABEL[kind]||'Reward'};}).sort((a,b)=>a.ball-b.ball));
+      if(!clean.length)clean.push([]);
+      need(await sb.from('pass_settings').update({cards:clean,updated_at:new Date().toISOString()}).eq('id',1));
+      passData.cards=clean;cardsDraft=null;render();toast('Rewards saved');break;}
   }
 }
 let busy=false;
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-act]');if(!el||busy)return;busy=true;
   try{await act(el.dataset);}catch(err){console.error(err);toast('Not saved: '+(err.message||err),true);}finally{busy=false;}});
-document.addEventListener('input',e=>{if(e.target.id!=='accq')return;accQ=e.target.value;const l=$('#acclist');if(l&&access)l.innerHTML=accessList();});
-document.addEventListener('change',async e=>{if(e.target.id!=='pick')return;cur=Number(e.target.value);big=false;
+document.addEventListener('input',e=>{
+  if(e.target.id==='accq'){accQ=e.target.value;const l=$('#acclist');if(l&&access)l.innerHTML=accessList();}
+  if(e.target.id==='passq'){passQ=e.target.value;const l=$('#passlist');if(l&&passData)l.innerHTML=passList();}});
+document.addEventListener('change',async e=>{
+  if(e.target.id==='gkind'){const l=$('#glabel');if(l&&(Object.values(DEF_LABEL).includes(l.value)))l.value=DEF_LABEL[e.target.value];return;}
+  if(e.target.id!=='pick')return;cur=Number(e.target.value);big=false;
   try{await loadSession();}catch(err){toast('Could not load: '+(err.message||err),true);}render();});
 document.addEventListener('submit',async e=>{if(e.target.id!=='lf')return;e.preventDefault();
   const {data,error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
   if(error)return toast(error.message==='Invalid login credentials'?'Wrong email or password':error.message,true);
   user=data.user;try{await loadAll();}catch(err){toast('Could not load: '+(err.message||err),true);}render();});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(ask){ask=null;render();}else if(big){big=false;render();}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(give){give=null;render();}else if(ask){ask=null;render();}else if(big){big=false;render();}});
 setInterval(()=>{if(user&&tab==='qr'&&!big&&portal)render();},30000);
 
 (async()=>{try{const {data}=await sb.auth.getSession();user=data.session?.user||null;if(user)await loadAll();}
