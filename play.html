@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Aftershift">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Aftershift Pickleclub</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#EEEDEC;--card:#FFFFFF;--ink:#24211C;--muted:#4A4E22;--line:#D7D5D1;--line2:#A9A69E;--lime:#B5C42F;--next:#EEF2D6;--red:#B23E28;
   --serif:"DM Serif Display",Georgia,serif;--sans:"Manrope",system-ui,sans-serif}
@@ -73,7 +73,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(-
 .lr:first-child{border-top:0}
 .lr.mine{background:var(--next)}
 .link{border:0;background:none;color:var(--muted);font:800 14px var(--sans);text-decoration:underline;cursor:pointer;padding:6px;min-height:44px}
-.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:60;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:90;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
 .steps{margin:6px 0 0;padding-left:22px;font-size:16px}
 .steps li{margin:8px 0}
@@ -121,10 +121,21 @@ select{font:500 16px var(--sans);color:var(--ink);background:#fff;border:1.5px s
 .rw.custom{background:var(--next);color:#3B4A0A}
 .rwi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;font-weight:800;flex:none;background:rgba(255,255,255,.18)}
 .rw.half .rwi{background:#FAC775}.rw.custom .rwi{background:#fff}
+/* awards */
+.awc{display:flex;gap:14px;align-items:flex-start}
+.awc .medal{width:56px;height:56px;border-radius:50%;background:#EF9F27;border:4px solid #FAC775;display:grid;place-items:center;font-size:26px;flex:none}
+.awc.rec{background:var(--ink);color:#F0EFEC;border-color:var(--ink)}
+.awc.rec .lb{color:#C2D437}
+.awc.rec .medal{background:#C2D437;border-color:#E4F08A}
+.awchip{display:inline-flex;align-items:center;gap:6px;background:#FFF3DC;color:#633806;border-radius:999px;padding:4px 12px;font-weight:800;font-size:14px}
+.bigmedal{width:96px;height:96px;border-radius:50%;background:#EF9F27;border:6px solid #FAC775;display:grid;place-items:center;font-size:46px;margin:0 auto;animation:pop .7s ease-out both}
 .modal{position:fixed;inset:0;background:rgba(36,33,28,.55);z-index:40;display:grid;place-items:center;padding:20px}
 .modal .card{max-width:380px;width:100%;text-align:center;margin:0}
 @keyframes pop{0%{transform:scale(.4) rotate(-90deg);opacity:0}70%{transform:scale(1.08) rotate(8deg);opacity:1}100%{transform:scale(1) rotate(0)}}
 .popball{width:110px;margin:0 auto;animation:pop .7s ease-out both}
+.shareov{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+.shareov img{max-height:62vh;max-width:88vw;width:auto;border-radius:14px}
+.shareov .shb{display:grid;gap:8px;width:min(320px,88vw)}
 </style>
 </head>
 <body>
@@ -163,7 +174,7 @@ const backBar=act=>`<div style="display:flex;align-items:center;gap:8px"><button
 let view='loading',tab='home',msg='',me=null,S=null,upcoming=[],payInfo=null,paySel=null,payErr=false,installed=false;
 let Q=null,pick=null,pin='',pinFirst='';
 let P={},allM=[],SESS={},histReady=false,histErr=false,rMonth=null,rDiv=null;
-let resultsOpen=false,resSid=null,resDiv=null,passData=null;
+let resultsOpen=false,resSid=null,resDiv=null,passData=null,awardsData=null;
 let tonight=false,tview='ticket',tsub='me',courts=[],sp={},tm=[],chan=null,lastKey=null,alertMsg=null;
 let push='checking',deferredInstall=null,stream=null,scanTimer=null,prevView='welcome';
 
@@ -180,7 +191,7 @@ const first=n=>String(n||'').trim().split(/\s+/)[0]||'';
 const ymd=d=>String(d||'').slice(0,10);
 const ordinal=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);};
 function toast(m){const t=$('#toast');t.textContent=m;t.className='toast show';clearTimeout(t._h);t._h=setTimeout(()=>t.className='toast',2800);}
-function fmtDate(iso,long){const[y,m,d]=ymd(iso).split('-').map(Number);
+function fmtDate(iso,long){if(!iso)return '';const[y,m,d]=ymd(iso).split('-').map(Number);
   return new Date(y,m-1,d).toLocaleDateString('en-US',long?{weekday:'long',month:'long',day:'numeric'}:{weekday:'short',month:'short',day:'numeric'});}
 const monthLabel=m=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});};
 const pl=id=>P[id]||{id,name:id};
@@ -203,6 +214,8 @@ function makeBall(on){const R=40,cx=50,cy=48,hr=R*.12,hole=on?'url(#phL)':'url(#
 const BALL={on:makeBall(true),off:makeBall(false)};
 async function loadPass(){if(!getDev())return;try{const r=await sb.rpc('portal_pass',{p_device:getDev()});if(r.data&&r.data.ok)passData=r.data;}catch(e){console.warn(e);}}
 const hasFreeReady=()=>!!(passData&&passData.ready.some(r=>r.kind==='free'));
+async function loadMyAwards(){if(!getDev())return;try{const r=await sb.rpc('portal_awards',{p_device:getDev()});if(r.data&&r.data.ok)awardsData=r.data.awards||[];}catch(e){console.warn(e);}}
+const myAwardsFor=sid=>(awardsData||[]).filter(a=>Number(a.session_id)===Number(sid)).sort((a,b)=>(a.kind==='commend'?0:1)-(b.kind==='commend'?0:1));
 
 /* ---------- install + court alerts ---------- */
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -267,10 +280,7 @@ async function startScan(){
     toast(e&&e.name==='NotAllowedError'?'Allow the camera to scan the QR':(e&&e.message)||'Could not open the camera');}
 }
 
-/* ---------- start ----------
-   1. From the QR in the browser → "Add to Home Screen" page first
-   2. Signed-in phone → the app (today's session opens by itself when they came from the QR)
-   3. Not signed in → tonight's ticket → name → PIN                                         */
+/* ---------- start ---------- */
 async function start(){
   if(!standalone()&&!read(NOAPP)&&(URL_TOKEN||!getDev())){view='install';return render();}
   return proceed();
@@ -295,6 +305,7 @@ async function boot(openToday){
   view='app';
   checkPush().then(()=>{if(view==='app')render();});
   loadPass().then(()=>{if(view==='app')render();});
+  loadMyAwards().then(()=>{if(view==='app')render();});
   if(!histReady)loadHistory().then(()=>{if(view==='app')render();}).catch(e=>{console.error(e);histErr=true;if(view==='app')render();});
   if(openToday&&S){
     tonight=true;
@@ -367,6 +378,100 @@ function tableHTML(rows,top){let n=0;
   return `<div class="card" style="padding:0;overflow:hidden;${top?'margin-top:0;border-top-left-radius:0;border-top-right-radius:0':''}">${rows.map(r=>`<div class="lr ${r.id===me.id?'mine':''}"><b style="color:#66740F">${r.org||r.ranked===false?'–':++n}</b>
     <span style="display:flex;align-items:center;gap:8px;min-width:0">${av(pl(r.id),30)}<span style="font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.id===me.id?'You · ':''}${nmP(r.id)}${r.org?' <small style="color:var(--muted)">/O</small>':''}</span></span>
     <span style="text-align:right">${r.w}–${r.l}</span><b style="text-align:right">${r.pct}%</b></div>`).join('')}</div>`;
+}
+
+/* ---------- SHARE CARD (story size 1080 × 1920, made on the phone) ---------- */
+const SHARE_T={
+  white:{bg:'#FFFFFF',ink:'#24211C',muted:'#6E733B',lime:'#A9BC2A',limeT:'#8E9C22',ring:'#C2D437',hl:'#C2D437',hlInk:'#24211C',line:'#D7D5D1',rib:'#24211C',ribInk:'#C2D437',photo:'#EEF2D6',photoInk:'#4F5E0A',title:'#24211C'},
+  dark:{bg:'#1E1E1C',ink:'#F0EFEC',muted:'#AEB876',lime:'#C2D437',limeT:'#C2D437',ring:'#C2D437',hl:'#C2D437',hlInk:'#1E1E1C',line:'#393831',rib:'#C2D437',ribInk:'#1E1E1C',photo:'#2E2D29',photoInk:'#C2D437',title:'#C2D437'}};
+function loadImg(src){return new Promise(res=>{if(!src)return res(null);const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});}
+function spaced(c,text,x,y,gap){const ch=[...text];const w=ch.reduce((s,k)=>s+c.measureText(k).width+gap,-gap);let cx=x-w/2;c.textAlign='left';
+  ch.forEach(k=>{c.fillText(k,cx,y);cx+=c.measureText(k).width+gap;});c.textAlign='center';}
+function fitT(c,t,max){t=String(t||'');if(c.measureText(t).width<=max)return t;while(t.length>1&&c.measureText(t+'…').width>max)t=t.slice(0,-1);return t.trimEnd()+'…';}
+function wrapT(c,text,max){const words=String(text||'').split(/\s+/),lines=[];let line='';
+  words.forEach(w=>{const t=line?line+' '+w:w;if(c.measureText(t).width>max&&line){lines.push(line);line=w;}else line=t;});if(line)lines.push(line);return lines;}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+function drawLogo(c,x0,y0,w,T){const s=w/400;c.save();c.translate(x0,y0);c.scale(s,s);
+  c.fillStyle=T.ink;[[150,22,200,17,200,26],[118,43,198,38,198,48],[146,64,202,58,202,67]].forEach(p=>{c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(p[2],p[3]);c.lineTo(p[4],p[5]);c.closePath();c.fill();});
+  c.fillStyle=T.lime;c.beginPath();c.arc(240,40,34,0,Math.PI*2);c.fill();
+  c.fillStyle=T.bg;[[232,19,6,5,0],[258,27,5,6,20],[218,38,5,6,-15],[241,45,6,6,0],[225,60,6,5,0],[258,57,5,6,25]].forEach(h=>{c.beginPath();c.ellipse(h[0],h[1],h[2],h[3],h[4]*Math.PI/180,0,Math.PI*2);c.fill();});
+  c.textBaseline='alphabetic';c.fillStyle=T.ink;c.font='800 31px Manrope, sans-serif';spaced(c,'AFTERSHIFT',206,122,12);
+  c.strokeStyle=T.lime;c.lineWidth=3;c.lineCap='round';c.beginPath();c.moveTo(36,153);c.lineTo(78,153);c.moveTo(334,153);c.lineTo(376,153);c.stroke();
+  c.fillStyle=T.limeT;c.font='800 19px Manrope, sans-serif';spaced(c,'PICKLECLUB',210,160,10);c.restore();}
+async function drawShare(sid,theme){
+  const T=SHARE_T[theme],W=1080,H=1920,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  try{await Promise.all([document.fonts.load('800 60px Manrope'),document.fonts.load('500 40px Manrope'),document.fonts.load('400 100px "DM Serif Display"')]);}catch(e){}
+  const s=SESS[sid]||{},aws=myAwardsFor(sid),com=aws.find(a=>a.kind==='commend'),recs=aws.filter(a=>a.kind==='recog'),main=com||recs[0];
+  const div=myDivIn(sid),rows=standingsOf(sessGames(sid),div),ranked=rows.filter(r=>!r.org),i=ranked.findIndex(r=>r.id===me.id),mine=rows.find(r=>r.id===me.id);
+  const cx=W/2;
+  c.fillStyle=T.bg;c.fillRect(0,0,W,H);c.textAlign='center';c.textBaseline='alphabetic';
+  drawLogo(c,(W-380)/2,90,380,T);
+  c.fillStyle=T.muted;c.font='700 32px Manrope, sans-serif';spaced(c,fitT(c,`${s.label||'Aftershift session'} · ${fmtDate(s.session_date)}`.toUpperCase(),860),cx,330,4);
+  /* photo + medal */
+  const cy=520,R=135,p=pl(me.id),img=await loadImg(p.photo||`photos/${me.id}.jpg`);
+  c.save();c.beginPath();c.arc(cx,cy,R,0,Math.PI*2);c.closePath();c.fillStyle=T.photo;c.fill();c.clip();
+  if(img){const k=Math.max(2*R/img.width,2*R/img.height),dw=img.width*k,dh=img.height*k;c.drawImage(img,cx-dw/2,cy-dh/2,dw,dh);}
+  else{c.fillStyle=T.photoInk;c.font='800 96px Manrope, sans-serif';c.textBaseline='middle';c.fillText(String(me.name||'?').slice(0,2).toUpperCase(),cx,cy+4);c.textBaseline='alphabetic';}
+  c.restore();c.beginPath();c.arc(cx,cy,R,0,Math.PI*2);c.lineWidth=14;c.strokeStyle=T.ring;c.stroke();
+  if(main){const mx=cx+R*.72,my=cy+R*.72;c.beginPath();c.arc(mx,my,56,0,Math.PI*2);c.fillStyle='#EF9F27';c.fill();c.lineWidth=10;c.strokeStyle='#FAC775';c.stroke();
+    c.font='58px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';c.textBaseline='middle';c.fillStyle='#412402';c.fillText(main.icon||'🏅',mx,my+4);c.textBaseline='alphabetic';}
+  /* name, award, meaning */
+  let y=740;c.fillStyle=T.ink;c.font='800 56px Manrope, sans-serif';c.fillText(fitT(c,me.name,900),cx,y);
+  if(main){y+=118;c.fillStyle=T.title;c.font='400 108px "DM Serif Display", Georgia, serif';c.fillText(fitT(c,main.title,960),cx,y);
+    if(main.meaning){y+=62;c.fillStyle=T.muted;c.font='500 40px Manrope, sans-serif';c.fillText(fitT(c,main.meaning,920),cx,y);}}
+  /* organisers' recognition ribbon */
+  const extra=com?recs[0]:recs[1];
+  if(extra){y+=46;c.font='800 36px Manrope, sans-serif';const txt=`${extra.icon||'⭐'}  ${extra.title} · from the organisers`,tw=Math.min(c.measureText(txt).width+70,980);
+    c.fillStyle=T.rib;rr(c,cx-tw/2,y,tw,76,38);c.fill();c.fillStyle=T.ribInk;c.textBaseline='middle';c.fillText(fitT(c,txt,tw-50),cx,y+39);c.textBaseline='alphabetic';y+=76;
+    if(extra.note){y+=50;c.fillStyle=T.muted;c.font='italic 500 36px Manrope, sans-serif';c.fillText(fitT(c,`"${extra.note}"`,900),cx,y);}}
+  else if(main&&main.kind==='recog'&&main.note){y+=56;c.fillStyle=T.muted;c.font='italic 500 36px Manrope, sans-serif';c.fillText(fitT(c,`"${main.note}"`,900),cx,y);}
+  /* the sentence with real numbers */
+  if(com&&com.detail){c.fillStyle=T.ink;c.font='500 42px Manrope, sans-serif';y+=24;wrapT(c,com.detail,860).slice(0,3).forEach(l=>{y+=58;c.fillText(l,cx,y);});}
+  /* where they finished */
+  if(mine){y+=64;c.fillStyle=T.limeT;c.font='800 36px Manrope, sans-serif';
+    c.fillText(mine.org?`Organiser · ${mine.w}–${mine.l}`:`Finished ${ordinal(i+1)} of ${ranked.length} · ${DIVN[div]||div}`,cx,y);}
+  /* mini leaderboard: top 5, or top 3 + their own place */
+  let list=[];
+  if(i>=0&&i<5)list=ranked.slice(0,5).map((r,k)=>({r,rank:k+1}));
+  else if(ranked.length){list=ranked.slice(0,3).map((r,k)=>({r,rank:k+1}));list.push({gap:true});
+    if(i>=0){for(let k=Math.max(3,i-1);k<=Math.min(ranked.length-1,i+1);k++)list.push({r:ranked[k],rank:k+1});}
+    else if(mine)list.push({r:mine,rank:'–'});}
+  if(list.length){const RH=64,GH=44,bx=120,bw=840,top=y+34,h=list.reduce((t,x)=>t+(x.gap?GH:RH),0);
+    c.save();rr(c,bx,top,bw,h,22);c.clip();let yy=top;
+    list.forEach(x=>{if(x.gap){c.fillStyle=T.muted;c.font='800 30px Manrope, sans-serif';c.textBaseline='middle';c.fillText('·  ·  ·',cx,yy+GH/2);yy+=GH;return;}
+      const isMe=x.r.id===me.id,my2=yy+RH/2+2;if(isMe){c.fillStyle=T.hl;c.fillRect(bx,yy,bw,RH);}
+      c.textBaseline='middle';c.textAlign='left';c.font='800 34px Manrope, sans-serif';c.fillStyle=isMe?T.hlInk:T.limeT;c.fillText(String(x.rank),bx+30,my2);
+      c.fillStyle=isMe?T.hlInk:T.ink;c.font=(isMe?'800':'600')+' 34px Manrope, sans-serif';c.fillText(fitT(c,pl(x.r.id).name,440),bx+100,my2);
+      c.textAlign='right';c.font='600 34px Manrope, sans-serif';c.fillText(`${x.r.w}–${x.r.l}`,bx+bw-170,my2);
+      c.font='800 34px Manrope, sans-serif';c.fillText(`${x.r.pct}%`,bx+bw-30,my2);c.textAlign='center';yy+=RH;});
+    c.restore();c.textBaseline='alphabetic';c.strokeStyle=T.line;c.lineWidth=3;rr(c,bx,top,bw,h,22);c.stroke();}
+  const ig=(typeof SOCIAL!=='undefined'&&(SOCIAL.find(x=>/instagram/i.test(x.label))||{}).handle)||'@aftershift.official';
+  c.fillStyle=T.limeT;c.font='700 36px Manrope, sans-serif';c.fillText(ig,cx,H-80);
+  return cv;
+}
+function sharePreview(sid){
+  let theme='white',url=null;const box=document.createElement('div');box.className='shareov';document.body.appendChild(box);
+  const close=()=>{if(url)URL.revokeObjectURL(url);box.remove();};
+  async function draw(){
+    box.innerHTML='<p style="color:#fff;font-weight:800">Creating your card…</p>';
+    try{const cv=await drawShare(sid,theme),blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob)throw new Error('no picture');
+      const s=SESS[sid]||{},file=new File([blob],`aftershift-${ymd(s.session_date)}-${first(me.name).toLowerCase()}.png`,{type:'image/png'});
+      if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);
+      const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+      box.innerHTML=`<img src="${url}" alt="Your Aftershift card"><div class="shb">
+        ${canShare?'<button class="b" data-s="share">📤 Share to story</button>':''}
+        <button class="b ${canShare?'q':''}" data-s="save">⬇ Save picture</button>
+        <button class="b q" data-s="theme">${theme==='white'?'🌙 Switch to dark':'☀️ Switch to white'}</button>
+        <button class="link" style="color:#fff" data-s="close">Close</button></div>
+        <p style="margin:0;color:#C9C7C1;font-size:13px;text-align:center;max-width:320px">${canShare?'Tap Share to story, then pick Instagram or Facebook and choose Story.':'Save the picture, then add it to your Instagram or Facebook story.'}</p>`;
+      box.onclick=async e=>{const a=e.target.closest('[data-s]');if(!a){if(e.target===box)close();return;}const k=a.dataset.s;
+        if(k==='share'){try{await navigator.share({files:[file],title:'Aftershift Pickleclub'});}catch(err){if(err.name!=='AbortError')toast("Sharing isn't available here. Use Save picture.");}}
+        else if(k==='save'){const l=document.createElement('a');l.href=url;l.download=file.name;document.body.appendChild(l);l.click();l.remove();}
+        else if(k==='theme'){theme=theme==='white'?'dark':'white';draw();}
+        else close();};
+    }catch(e){console.error(e);close();toast('Sorry, the card could not be created on this phone.');}
+  }
+  draw();
 }
 
 /* ---------- first time: ticket → name → PIN ---------- */
@@ -449,10 +554,10 @@ async function startLive(){tview='live';tsub='me';view='app';render();
 const liveOpen=()=>view==='app'&&tonight&&tview==='live'&&!resultsOpen;
 setInterval(async()=>{if(!liveOpen()||document.hidden)return;
   try{const s=await sb.from('sessions').select('status').eq('id',S.session.id).single();
-    if(s.data&&s.data.status==='ended'){stopLive();tonight=false;await refreshHome();await loadPass();try{await loadHistory();}catch(e){}render();toast('Tonight\'s session has ended. Thanks for playing.');return;}
+    if(s.data&&s.data.status==='ended'){stopLive();tonight=false;await refreshHome();await loadPass();await loadMyAwards();try{await loadHistory();}catch(e){}render();toast('Tonight\'s session has ended. Thanks for playing.');return;}
     await loadPay();await loadLive();update();}catch(e){}},180000);
 document.addEventListener('visibilitychange',async()=>{if(document.hidden||view!=='app')return;
-  try{if(liveOpen()){await loadPay();await loadLive();update();}else{await refreshHome();await loadPass();render();}}catch(e){}});
+  try{if(liveOpen()){await loadPay();await loadLive();update();}else{await refreshHome();await loadPass();await loadMyAwards();render();}}catch(e){}});
 
 /* ---------- court logic (same as the TV) ---------- */
 const social=()=>S.session.type==='social';
@@ -526,6 +631,12 @@ function alertsMe(){
 const loadingCard=()=>`<div class="card"><p style="margin:0">${histErr?'Could not load the stats. Check your internet, then open the app again.':'Loading stats…'}</p></div>`;
 const rwHTML=r=>`<div class="rw ${esc(r.kind)}"><span class="rwi">${r.kind==='free'?'🎟':r.kind==='half'?'½':'🎁'}</span><div><b>${esc(r.label)}</b>
   <div style="font-size:14px">${r.source==='winner'?'For finishing #1':r.source==='card'?'From your Pass':'From the organisers'} · show an organiser when you pay</div></div></div>`;
+const awardCard=a=>`<div class="card awc ${a.kind==='recog'?'rec':''}"><div class="medal">${esc(a.icon||'🏅')}</div><div style="min-width:0">
+  <div class="lb">${a.kind==='recog'?'Special recognition · from the organisers':'Your commendation'}</div>
+  <div class="ser" style="font-size:25px;line-height:1.1;margin-top:2px">${esc(a.title)}</div>
+  ${a.meaning?`<div style="font-size:14px;opacity:.85">${esc(a.meaning)}</div>`:''}
+  ${a.detail?`<div style="font-size:15px;margin-top:6px">${esc(a.detail)}</div>`:''}
+  ${a.note?`<div style="font-size:14px;font-style:italic;opacity:.85;margin-top:4px">"${esc(a.note)}"</div>`:''}</div></div>`;
 
 /* ---------- ADD TO HOME SCREEN (first page after scanning the QR) ---------- */
 function installV(){
@@ -543,7 +654,7 @@ function installV(){
   return `${topLogo()}<div style="text-align:center;margin-top:2vh">
     <img src="/apple-touch-icon.png" alt="" style="width:84px;height:84px;border-radius:20px;border:1px solid var(--line);display:block;margin:0 auto" onerror="this.remove()">
     <div class="ser" style="font-size:30px;line-height:1.15;margin-top:12px">Add Aftershift to your Home Screen</div>
-    <p style="font-size:16px;margin:8px 0 0">Do this once. After that, just open the app for every session: your ticket, queue, Pass and court alerts are all there. No more scanning.</p></div>
+    <p style="font-size:16px;margin:8px 0 0">Do this once. After that, just open the app for every session: your ticket, queue, Pass, awards and court alerts are all there. No more scanning.</p></div>
     ${how}
     <div style="text-align:center;margin-top:22px"><button class="link" data-act="noapp">Continue without the app</button>
     <div style="font-size:13px;color:var(--muted)">You can still pay and join, but you won't get lock screen alerts.</div></div>`;
@@ -573,13 +684,15 @@ function lastResultCard(){
   const s=mySessions()[0];if(!s)return '';
   const div=myDivIn(s.id),rows=standingsOf(sessGames(s.id),div),ranked=rows.filter(r=>!r.org),i=ranked.findIndex(r=>r.id===me.id);
   const line=isOrg(me.id)?'Organiser · not ranked':i===0&&isOpenPlay(s)?'🎟 You won! Free session earned.':i>=0?`You finished ${ordinal(i+1)} of ${ranked.length}`:'';
+  const aws=myAwardsFor(s.id);
   const mini=[1,0,2].map(k=>{const r=ranked[k];if(!r)return '';return `<div><span class="podav" style="border-color:${RIM[k]}">${av(pl(r.id),k===0?48:38)}</span><div>${k+1} · ${esc(first(pl(r.id).name))}</div></div>`;}).join('');
   return `<div class="card"><div class="lb">Last session · Final results</div>
     <div class="ser" style="font-size:24px;line-height:1.15;margin-top:4px">${esc(s.label||'Aftershift session')}</div>
     <div style="font-size:14px;color:var(--muted)">${fmtDate(s.session_date,true)} · ${DIVN[div]||div}</div>
     <div class="mini">${mini}</div>
     ${line?`<div style="background:var(--next);border-radius:12px;padding:10px 12px;margin-top:8px;font-weight:800">${line}</div>`:''}
-    <div style="margin-top:12px"><button class="b q" data-act="results" data-sid="${s.id}">See the podium</button></div></div>`;
+    ${aws.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${aws.map(a=>`<span class="awchip">${esc(a.icon||'🏅')} ${esc(a.title)}</span>`).join('')}</div>`:''}
+    <div style="margin-top:12px"><button class="b q" data-act="results" data-sid="${s.id}">${aws.length?'See the podium and share':'See the podium'}</button></div></div>`;
 }
 function upcomingCard(){
   if(!upcoming.length)return '';
@@ -601,8 +714,11 @@ function homeV(){
 
 /* ---------- FINAL RESULTS (one session) ---------- */
 function resultsV(){
-  const s=SESS[resSid];
-  if(!s||!resultsReady(s))return `${backBar('rback')}<div class="card">These results aren't published yet.</div>`;
+  const s=SESS[resSid],aws=myAwardsFor(resSid);
+  if(!s||!resultsReady(s))return `${backBar('rback')}
+    ${s?`<div style="margin-top:10px"><div class="lb">${fmtDate(s.session_date)}</div><div class="ser" style="font-size:28px;line-height:1.1">${esc(s.label||'Aftershift session')}</div></div>`:''}
+    ${aws.length?`<div class="lb" style="margin-top:18px">Your awards</div>${aws.map(awardCard).join('')}`:''}
+    <div class="card"><p style="margin:0;font-size:15px">The podium${aws.length?' and your share card':''} appear once the organisers publish the results.</p></div>`;
   const divs=sessDivs(resSid);if(!divs.includes(resDiv))resDiv=myDivIn(resSid);
   const rows=standingsOf(sessGames(resSid),resDiv),ranked=rows.filter(r=>!r.org),free=isOpenPlay(s)&&resDiv!=='social';
   const mine=rows.find(r=>r.id===me.id),i=ranked.findIndex(r=>r.id===me.id),album=albumFor(s.session_date);
@@ -613,7 +729,8 @@ function resultsV(){
     <div style="font-size:15px;color:var(--muted)">${mine.w} wins, ${mine.l} losses · ${mine.pct}% · ${mine.d>0?'+':''}${mine.d} points · out of ${ranked.length}</div>
     ${i===0&&free?'<div class="freepass" style="margin:10px 0 0">🎟 Free session earned · see your Pass</div>':''}</div>`;
   else{const other=myDivIn(resSid);if(other!==resDiv&&divs.includes(other))you=`<div class="card"><div style="font-size:15px">You played in ${DIVN[other]}. <button class="link" style="padding:0;min-height:0" data-act="resdiv" data-v="${other}">Show ${DIVN[other]}</button></div></div>`;}
-  /* COMMENDATION: shown here once commendations are built and approved (item 5) */
+  const awBlock=aws.length?`<div class="lb" style="margin-top:18px">Your awards</div>${aws.map(awardCard).join('')}
+    <div style="margin-top:12px"><button class="b" data-act="share" data-sid="${resSid}">📤 Share my card</button></div>`:'';
   return `${backBar('rback')}
     <div style="margin-top:10px"><div class="lb">Final results · ${fmtDate(s.session_date)}</div>
     <div class="ser" style="font-size:30px;line-height:1.1;margin-top:2px">${esc(s.label||'Aftershift session')}</div>
@@ -621,7 +738,7 @@ function resultsV(){
     ${divs.length>1?`<div class="seg">${divs.map(d=>`<button class="${resDiv===d?'on':''}" data-act="resdiv" data-v="${d}">${DIVN[d]}</button>`).join('')}</div>`:''}
     ${ranked.length?podiumHTML(ranked,free):''}
     ${rows.length?tableHTML(rows,ranked.length>0):'<div class="card">No games recorded.</div>'}
-    ${you}
+    ${you}${awBlock}
     ${album?`<a class="b q" style="margin-top:14px" href="${esc(album.url)}" target="_blank" rel="noopener">📷 Session photos</a>`:''}`;
 }
 
@@ -685,7 +802,16 @@ function passV(){
         <li>Finish <b>#1 in your division at open play</b> and you earn a free session.</li>
         <li>Rewards don't expire. Show an organiser when you pay.</li></ul></div>`;
 }
+/* pop-ups: a new award first, then a new Pass reward */
 function celebrateV(){
+  const a=(awardsData||[]).find(x=>!x.seen);
+  if(a)return `<div class="modal"><div class="card"><div class="bigmedal" style="${a.kind==='recog'?'background:#C2D437;border-color:#E4F08A':''}">${esc(a.icon||'🏅')}</div>
+    <div class="lb" style="margin-top:12px">${a.kind==='recog'?'Special recognition · from the organisers':'Your award'}${a.label?' · '+esc(a.label):''}</div>
+    <div class="ser" style="font-size:30px;line-height:1.1;margin-top:4px">${esc(a.title)}</div>
+    ${a.meaning?`<p style="margin:6px 0 0;color:var(--muted)">${esc(a.meaning)}</p>`:''}
+    ${a.detail?`<p style="margin:8px 0 0">${esc(a.detail)}</p>`:''}
+    ${a.note?`<p style="margin:6px 0 0;font-style:italic;color:var(--muted)">"${esc(a.note)}"</p>`:''}
+    <div style="display:grid;gap:4px;margin-top:16px"><button class="b" data-act="awseen" data-sid="${a.session_id}">See it and share</button><button class="link" data-act="awseen">Later</button></div></div></div>`;
   const r=passData&&passData.ready.find(x=>!x.seen);if(!r)return '';
   return `<div class="modal"><div class="card"><div class="popball">${BALL.on}</div>
     <div class="ser" style="font-size:28px;line-height:1.15;margin-top:6px">You've earned<br>${esc(r.label)}!</div>
@@ -694,6 +820,17 @@ function celebrateV(){
 }
 
 /* ---------- ME ---------- */
+function awardsMe(){
+  if(!awardsData)return `<div class="card"><div class="lb">Awards</div><p style="margin:6px 0 0;font-size:15px">Loading…</p></div>`;
+  if(!awardsData.length)return `<div class="card"><div class="lb">Awards</div><p style="margin:6px 0 0;font-size:15px">Your commendations appear here after each session.</p></div>`;
+  const counts={};awardsData.forEach(a=>{const k=(a.icon||'🏅')+' '+a.title;counts[k]=(counts[k]||0)+1;});
+  return `<div class="card"><div class="lb">Awards · ${awardsData.length}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<span class="awchip">${esc(k)}${n>1?` ×${n}`:''}</span>`).join('')}</div>
+    ${awardsData.slice(0,8).map(a=>`<div class="row" style="cursor:pointer" data-act="results" data-sid="${a.session_id}" role="button">
+      <span style="font-size:24px;width:32px;text-align:center">${esc(a.icon||'🏅')}</span>
+      <div class="grow"><b>${esc(a.title)}</b>${a.kind==='recog'?' <span class="k">· from the organisers</span>':''}<div style="font-size:13px;color:var(--muted)">${fmtDate(a.date)}${a.label?' · '+esc(a.label):''}</div></div>
+      <span style="color:var(--muted);font-size:20px">›</span></div>`).join('')}</div>`;
+}
 function meV(){
   let hist=loadingCard(),all='';
   if(histReady){const games=myGames(),list=games.slice().sort((a,b)=>ymd(b.session_date).localeCompare(ymd(a.session_date))||ms(b.created_at)-ms(a.created_at)).slice(0,30),g=record(games,me.id);
@@ -708,7 +845,7 @@ function meV(){
   return `${topLogo()}<div style="text-align:center">${av(pl(me.id),88)}<div class="ser" style="font-size:30px;margin-top:8px">${esc(me.name)}</div>
     <div style="font-size:14px;color:var(--muted)">${DIVN[myDivision()]}</div></div>
     ${histReady?`<div class="card"><div class="lb">All time</div>${all}</div>`:''}
-    <div class="card"><div class="lb">Awards</div><p style="margin:6px 0 0;font-size:15px">Your commendations will appear here soon.</p></div>
+    ${awardsMe()}
     ${hist}${alertsMe()}${installCard()}
     <div class="card"><div class="lb">This phone</div><p style="margin:6px 0 12px;font-size:15px">You stay signed in on this phone.</p><button class="b q" data-act="notme">Not ${esc(me.name)}? Sign out</button></div>`;
 }
@@ -790,7 +927,7 @@ function msgV(title,body){return `${topLogo()}<div style="text-align:center;marg
 function welcomeV(){return `<div style="margin-top:6vh">${LOGO()}</div><div style="text-align:center;margin-top:5vh"><div class="ser" style="font-size:32px">Welcome to Aftershift</div>
   <p style="font-size:16px">Sign in once at a session: scan tonight's QR and enter your PIN.</p></div>
   <div style="margin-top:16px"><button class="b" data-act="scan">📷 Scan tonight's QR</button></div>
-  <p style="font-size:14px;color:var(--muted);text-align:center;margin-top:14px">Ask an organiser for the QR. After this, the app remembers you: your profile, ranks, Pass, photos and sessions are always here.</p>`;}
+  <p style="font-size:14px;color:var(--muted);text-align:center;margin-top:14px">Ask an organiser for the QR. After this, the app remembers you: your profile, ranks, Pass, awards, photos and sessions are always here.</p>`;}
 function scanV(){return `${backBar('scanstop')}
   <div class="ser" style="font-size:28px;margin:12px 0 10px;text-align:center">Point at tonight's QR</div>
   <div style="border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1/1"><video id="cam" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover"></video></div>
@@ -844,8 +981,12 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
       el.textContent='✓';setTimeout(()=>el.textContent='Copy',1400);break;}
     case 'noapp': store(NOAPP,'1');await proceed();break;
     case 'install': if(deferredInstall){deferredInstall.prompt();try{await deferredInstall.userChoice;}catch(_){}deferredInstall=null;render();}break;
-    case 'tab': tab=d.v;resultsOpen=false;render();scrollTo(0,0);if(tab==='pass'){await loadPass();render();}break;
+    case 'tab': tab=d.v;resultsOpen=false;render();scrollTo(0,0);if(tab==='pass'){await loadPass();render();}if(tab==='me'){await loadMyAwards();render();}break;
     case 'seen': {if(passData)passData.ready.forEach(r=>r.seen=true);render();try{await sb.rpc('portal_pass_seen',{p_device:getDev()});}catch(e){}break;}
+    case 'awseen': {(awardsData||[]).forEach(a=>a.seen=true);
+      if(d.sid){resSid=Number(d.sid);resDiv=null;resultsOpen=true;scrollTo(0,0);}render();
+      try{await sb.rpc('portal_awards_seen',{p_device:getDev()});}catch(e){}break;}
+    case 'share': if(!histReady){toast('One moment, loading the results…');break;}sharePreview(Number(d.sid));break;
     case 'rdiv': rDiv=d.v;render();break;
     case 'results': resSid=Number(d.sid);resDiv=null;resultsOpen=true;render();scrollTo(0,0);break;
     case 'rback': resultsOpen=false;render();scrollTo(0,0);break;
@@ -870,7 +1011,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
     case 'yes': await afterConfirm();break;
     case 'key': if(d.v==='⌫')pin=pin.slice(0,-1);else if(pin.length<4)pin+=d.v;render();if(pin.length===4)await onPin();break;
     case 'notme': {await disablePush();const dev=getDev();if(dev)await sb.rpc('portal_logout',{p_device:dev});setDev(null);stopLive();
-      me=null;S=null;payInfo=null;passData=null;tonight=false;resultsOpen=false;tab='home';
+      me=null;S=null;payInfo=null;passData=null;awardsData=null;tonight=false;resultsOpen=false;tab='home';
       if(URL_TOKEN)await openToken(URL_TOKEN);else{view='welcome';render();}break;}
     case 'pushon': await enablePush();break;
     case 'pushoff': await disablePush();render();toast('Alerts are off');break;
