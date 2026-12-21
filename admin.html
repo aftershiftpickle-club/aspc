@@ -146,6 +146,10 @@ button.chip{cursor:pointer;font-family:inherit}
 .acourt header{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.55rem .6rem .55rem 1rem;background:var(--soft);min-height:48px}
 .acourt.free header{background:transparent}
 .acourt.prep header{background:var(--next)}
+.acourt.prep.ready{border:3px solid var(--accent)}
+.acourt.prep.draft{border:2px dashed #888;background:#e9e8e4}
+.acourt.prep.draft header{background:#dcdbd6}
+.ptag{font-size:.62rem;font-weight:800;text-transform:uppercase;border:1px solid currentColor;border-radius:99px;padding:.1rem .45rem}
 .acourt header .ttl{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
 .acourt header b{font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:.85rem;color:var(--ink)}
 .hc{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;justify-content:flex-end}
@@ -294,7 +298,7 @@ const SUPABASE_URL = 'https://wczulosdzoewznxlawfj.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ZPRnMslT6BWplkRvVaiRXA_PUh-bQlO';
 const GAME_SECONDS = 600;   // 10-minute games
 const MAX_COURTS   = 10;    // real courts per session (prep courts not counted)
-const MAX_PREP     = 1;     // prep courts per section (Regular, Ascend or Social)
+const MAX_PREP     = 2;     // prep courts per section (Regular, Ascend or Social)
 const MIN_LOCK_GAMES = 1;   // open play: games each player must finish before a lock-in (social play: no minimum)
 const GAUNTLET_MAX = 3;     // gauntlet: wins in a row before the winners step off (0 = no limit)
 const CLUB_COLORS = ['var(--accent-text)','#3F8FD8'];   // collab colours: your club, guest club
@@ -437,6 +441,8 @@ const inGroup=(id,g)=>g==='social'||P(id).division===g;
 const groupOf=id=>isSocial()?'social':P(id).division;
 /* A prep court is admin-only: never on the TV, no timer, players stay "waiting". */
 const isPrep=c=>!!c.standby;
+/* Draft = second prep court, organisers only (no TV, no phones). */
+const isDraft=c=>isPrep(c)&&/ draft$/i.test(c.label||'');
 const isOn=c=>c.active!==false&&!isPrep(c);
 const statusFor=c=>isPrep(c)?'queued':'court';
 const slots=c=>[(c.team_a||[])[0]||'',(c.team_a||[])[1]||'',(c.team_b||[])[0]||'',(c.team_b||[])[1]||''];
@@ -444,7 +450,7 @@ const filled=c=>slots(c).filter(Boolean).length;
 const courtById=id=>courts.find(c=>String(c.id)===String(id));
 const courtOf=id=>(courts.find(c=>!isPrep(c)&&slots(c).includes(id))||{}).label||'court';
 function linedMap(){const m={};courts.filter(isPrep).forEach(c=>slots(c).forEach(id=>{if(id)m[id]=c;}));return m;}
-const fullPreps=g=>courts.filter(c=>isPrep(c)&&c.division===g&&filled(c)===4);
+const fullPreps=g=>courts.filter(c=>isPrep(c)&&!isDraft(c)&&c.division===g&&filled(c)===4);
 const freeLive=g=>courts.filter(c=>isOn(c)&&c.division===g&&!filled(c));
 const liveCount=()=>courts.filter(c=>!isPrep(c)).length;
 const liveLabel=()=>'Court '+(liveCount()+1);
@@ -734,7 +740,13 @@ async function stillFree(c,ids){
 async function seat(c,teams){const four=teams.flat();await stillFree(c,four);await setStatus(four,statusFor(c));await writeSlots(c,four);}
 /* Move a lined-up prep match onto a real court (timer starts). */
 async function sendPrep(p,c){const four=slots(p);await stillFree(c,four);
-  await setStatus(four,'court');await writeSlots(c,four);await writeSlots(p,['','','','']);}
+  await setStatus(four,'court');await writeSlots(c,four);await writeSlots(p,['','','','']);await promote(c.division);}
+/* Draft moves up to Get ready, then the draft refills from the rotation. */
+async function promote(g){
+  const main=courts.find(c=>isPrep(c)&&!isDraft(c)&&c.division===g),dr=courts.find(c=>isDraft(c)&&c.division===g);
+  if(!main||!dr||filled(main))return;
+  if(filled(dr)===4){const four=slots(dr);await writeSlots(dr,['','','','']);await writeSlots(main,four);}
+  if(!filled(dr)&&mode()!=='manual'){ST=stats();const n=suggest(avail(g),mode());if(n)await writeSlots(dr,n.flat());}}
 async function fillCourt(c){
   if(!isOn(c)&&!isPrep(c))return false;
   const q=avail(c.division),s=slots(c),n=filled(c);
@@ -935,8 +947,8 @@ function groupBlock(g){
     <div class="courts">${cards||`<p class="dim">No ${g==='social'?'':DIVS[g]+' '}courts right now.${isSocial()?' Turn one on in ⚙ Courts.':' Tap ⇄ on a free court in the other section to move it here.'}</p>`}</div>
     ${off.length?`<div class="offrow"><span class="dim">Inactive:</span>${off.map(c=>`<button class="btn quiet sm" data-act="courtOn" data-id="${c.id}">${esc(c.label)} · Turn on</button>`).join('')}</div>`:''}
     <div class="prep-head"><h3>Line up next</h3><span class="chip prep">Not shown on TV</span>
-      ${room?`<button class="btn quiet sm" data-act="addPrep" data-div="${g}">+ Prep court</button>`:''}</div>
-    ${preps.length?`<div class="courts">${preps.map(p=>prepCard(p,g)).join('')}</div>`
+      ${room?`<button class="btn quiet sm" data-act="addPrep" data-div="${g}">${preps.length?'+ Draft court':'+ Prep court'}</button>`:''}</div>
+    ${preps.length?`<div class="courts">${[...preps].sort((a,b)=>isDraft(a)-isDraft(b)).map(p=>prepCard(p,g)).join('')}</div>`
       :`<p class="prep-hint dim">Add a prep court to plan the next ${g==='social'?'':DIVS[g]+' '}match while games are still being played. Players stay in the waiting list until you send them to a real court.</p>`}
     ${waitingBox(g,sugs)}</div>`;
 }
@@ -987,13 +999,16 @@ function courtCard(c,plan,tv){
 function prepCard(p,g){
   const n=filled(p),free=freeLive(g)[0];
   let foot;
-  if(n===4) foot=`<div class="ac-act">${free
+  const dr=isDraft(p),main=courts.find(c=>isPrep(c)&&!isDraft(c)&&c.division===g);
+  if(n===4&&dr) foot=`<div class="ac-act"><button class="btn" data-act="moveDraft" data-div="${g}" ${main&&!filled(main)?'':'disabled'}>Move to Get ready</button>
+      <button class="btn quiet" style="flex:0 0 auto" data-act="clear" data-id="${p.id}">Clear</button></div>`;
+  else if(n===4) foot=`<div class="ac-act">${free
       ?`<button class="btn" data-act="sendPrep" data-id="${p.id}" data-to="${free.id}">▶ Send to ${esc(free.label)}</button>`
       :`<button class="btn" disabled>Waiting for a free court</button>`}
       <button class="btn quiet" style="flex:0 0 auto" data-act="clear" data-id="${p.id}" title="Empty this prep court — players stay in the waiting list">Clear</button></div>`;
   else foot=`<div class="ac-act"><button class="btn" data-act="fillQ" data-id="${p.id}" ${avail(g).length>=4-n?'':'disabled'}>${n?'Fill from queue':'Fill suggested'}</button>
       ${n?`<button class="btn quiet" style="flex:0 0 auto" data-act="clear" data-id="${p.id}">Clear</button>`:''}</div>`;
-  return `<article class="acourt prep"><header><span class="ttl"><b>${esc(p.label)}</b></span><span class="hc"><span class="dim" style="font-weight:700;font-size:.78rem">${n===4?'Ready':'Planning'} · no timer</span>
+  return `<article class="acourt prep ${dr?'draft':'ready'}"><header><span class="ttl"><b>${esc(p.label)}</b> <span class="ptag">${dr?'Organisers only':'Players see this'}</span></span><span class="hc"><span class="dim" style="font-weight:700;font-size:.78rem">${n===4?'Ready':'Planning'} · no timer</span>
       <button class="icon-btn" data-act="removePrep" data-id="${p.id}" title="Remove this prep court">✕</button></span></header>
     ${teamsHTML(p,false)}${foot}</article>`;
 }
@@ -1746,8 +1761,9 @@ async function act(d,el,e){
       need(await sb.from('courts').update({division:to}).eq('id',c.id));c.division=to;lastPlan={};await autoFillAll();render();
       toast(c.label+' is now used for '+DIVS[to]+' — the TV still shows it as '+c.label);break;}
     /* prep courts — admin only, never on the TV */
+    case 'moveDraft': {await promote(d.div);render();break;}
     case 'addPrep': {if(courts.filter(c=>isPrep(c)&&c.division===d.div).length>=MAX_PREP){toast(`Only ${MAX_PREP} prep court here`,true);break;}
-      const label=prepLabel(d.div);
+      const label=prepLabel(d.div)+(courts.some(c=>isPrep(c)&&!isDraft(c)&&c.division===d.div)?' draft':'');
       need(await sb.from('courts').insert({session_id:cur,label,division:d.div,active:false,standby:true}));await loadSession();render();toast(label+' added — not shown on the TV');break;}
     case 'removePrep': {const p=court();
       need(await sb.from('courts').delete().eq('id',p.id));await loadSession();render();toast(p.label+' removed — its players are still waiting');break;}
