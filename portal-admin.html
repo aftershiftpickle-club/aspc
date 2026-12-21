@@ -140,7 +140,12 @@ async function fetchAll(build){let out=[],from=0;for(;;){const rows=need(await b
 /* ---------- data ---------- */
 async function loadAll(){
   sessions=need(await sb.from('sessions').select('id,session_date,label,status,session_type').order('session_date',{ascending:false}).limit(40));
-  if(!cur||!curS())cur=(sessions.find(s=>s.status==='live')||sessions.find(s=>s.status==='planned')||sessions[0]||{}).id||null;
+  if(!cur||!curS()){
+    // tonight's session first, so an old unfinished one is never picked for the QR
+    const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai'}).format(new Date());
+    const open=sessions.filter(s=>s.status!=='ended'),now=open.filter(s=>s.session_date===today);
+    cur=(now.find(s=>s.status==='live')||now[0]||open.find(s=>s.status==='live')||open.find(s=>s.status==='planned')||sessions[0]||{}).id||null;
+  }
   settings=need(await sb.from('portal_settings').select('*').eq('id',1).maybeSingle())||{};
   adminSet=need(await sb.from('admin_settings').select('*').eq('id',1).maybeSingle())||{};
   await loadSession();
