@@ -237,7 +237,7 @@ function render(){
      prep court is shown here, in their teams, and taken out of the waiting
      list below so nobody appears twice. Prep courts are never shown as courts. */
   const queuedIds=new Set(roster.filter(e=>e.status==='queued').map(e=>e.player_id));
-  const preps=courts.filter(c=>c.standby).sort((a,b)=>a.id-b.id)
+  const preps=courts.filter(c=>c.standby&&!/ draft$/i.test(c.label||'')).sort((a,b)=>a.id-b.id)
     .map(c=>({c,s:slots(c).map(id=>queuedIds.has(id)?id:'')})).filter(x=>x.s.some(Boolean));
   const lined=new Set(preps.flatMap(x=>x.s.filter(Boolean)));
 
