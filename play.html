@@ -162,6 +162,8 @@ select{font:500 16px var(--sans);color:var(--ink);background:#fff;border:1.5px s
 .mestats{position:relative;margin-top:-40px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center}
 .mestats div{background:#fff;border-radius:24px;padding:14px 6px}.mestats b{display:block;font-size:30px}
 @media (prefers-reduced-motion:reduce){.finov i{animation:none}}
+.rres{margin:-14px -16px 0;padding:14px 16px 28px;min-height:100vh;color:#fff;background:linear-gradient(170deg,#4F7A2A,#0F2416 60%)}
+.rres .card{color:var(--ink)}.rres .link{color:#fff}.rres .podn{color:#fff}.rres .lb{color:#D6E8A8}.rres .seg{background:rgba(255,255,255,.14)}.rres .seg button{color:#fff}.rres .seg button.on{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -636,7 +638,8 @@ const filled=c=>slots(c).filter(Boolean).length;
 const liveCourts=()=>courts.filter(c=>c.active!==false&&!c.standby).sort((a,b)=>a.id-b.id);
 const courtNo=c=>liveCourts().findIndex(x=>x.id===c.id)+1;
 function remaining(c){if(!c.started_at)return GAME_SECONDS;const end=c.paused_at?ms(c.paused_at):Date.now();return Math.max(0,GAME_SECONDS-Math.floor((end-ms(c.started_at))/1000));}
-function lined(){const m={};courts.filter(c=>c.standby).forEach(c=>slots(c).forEach(id=>{if(id&&sp[id]&&sp[id].status==='queued')m[id]=c;}));return m;}
+const isDraft=c=>/ draft$/i.test(c.label||'');
+function lined(){const m={};courts.filter(c=>c.standby&&!isDraft(c)).forEach(c=>slots(c).forEach(id=>{if(id&&sp[id]&&sp[id].status==='queued')m[id]=c;}));return m;}
 function queue(g){const onC=new Set(liveCourts().flatMap(slots).filter(Boolean)),L=lined();
   return Object.values(sp).filter(e=>e.status==='queued'&&!onC.has(e.player_id)&&!L[e.player_id]&&grp(e.player_id)===g)
     .sort((a,b)=>ms(a.queue_ticket)-ms(b.queue_ticket)||a.player_id.localeCompare(b.player_id)).map(e=>e.player_id);}
@@ -652,7 +655,7 @@ function myState(){
   /* rotations where the order changes after every game: only say if I'm in the next match */
   if(!LINE_MODES.includes(mode0)){const pg=nextPlan&&nextPlan.groups?nextPlan.groups[g]:null;
     return {k:'wait',inNext:!!(pg&&!pg.prep&&(pg.next||[]).includes(id))};}
-  const pos=queue(g).indexOf(id)+1,anyPrep=courts.some(c=>c.standby&&c.division===g&&filled(c));
+  const pos=queue(g).indexOf(id)+1,anyPrep=courts.some(c=>c.standby&&!isDraft(c)&&c.division===g&&filled(c));
   return {k:'queue',pos,ready:pos>0&&pos<=4&&!anyPrep};
 }
 const stateKey=s=>s.k+(s.inNext?':n':'')+(s.c?':'+s.c.id+':'+slots(s.c).join(','):'');
@@ -848,17 +851,20 @@ function resultsV(){
     <div style="font-size:15px;color:var(--muted)">${mine.w} wins, ${mine.l} losses · ${mine.pct}% · ${mine.d>0?'+':''}${mine.d} points · out of ${ranked.length}</div>
     ${i===0&&free&&!PASS_LOCKED?'<div class="freepass" style="margin:10px 0 0">🎟 Free session earned · see your Pass</div>':''}</div>`;
   else{const other=myDivIn(resSid);if(other!==resDiv&&divs.includes(other))you=`<div class="card"><div style="font-size:15px">You played in ${DIVN[other]}. <button class="link" style="padding:0;min-height:0" data-act="resdiv" data-v="${other}">Show ${DIVN[other]}</button></div></div>`;}
-  const awBlock=(aws.length?`<div class="lb" style="margin-top:18px">Your awards</div>${aws.map(awardCard).join('')}`:'')
-    +(mine||aws.length?`<div style="margin-top:12px"><button class="b" data-act="share" data-sid="${resSid}">📤 Share my card</button></div>`:'');
-  return `${backBar('rback')}
+  const com=aws.find(x=>x.kind==='commend'),rest=aws.filter(x=>x!==com);
+  const medal=com?`<div class="card" style="display:flex;align-items:center;gap:12px;padding:10px 16px;margin-top:12px"><svg aria-hidden="true" width="44" height="52" viewBox="0 0 44 52"><path d="M10 0h10l6 20H16zM34 0H24l-6 20h10z" fill="#4F7A2A"/><circle cx="22" cy="34" r="16" fill="#F2C94C" stroke="#C99A1E" stroke-width="3"/><path d="M22 25l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1z" fill="#fff"/></svg><div><div class="lb">Your medal</div><div style="font-weight:800;font-size:18px">${esc(com.title)}</div></div></div>`:'';
+  const awBlock=(rest.length?`<div class="lb" style="margin-top:18px">More from the organisers</div>${rest.map(awardCard).join('')}`:'')
+    +(mine||aws.length?`<div style="margin-top:14px"><button class="b" data-act="share" data-sid="${resSid}">📤 Share my card</button></div>`:'');
+  return `<div class="rres">${backBar('rback')}
     <div style="margin-top:10px"><div class="lb">Final results · ${fmtDate(s.session_date)}</div>
     <div class="ser" style="font-size:30px;line-height:1.1;margin-top:2px">${esc(s.label||'Aftershift session')}</div>
-    <div style="font-size:14px;color:var(--muted)">${isOpenPlay(s)?'Open play':'Social play'} · ranked by win %, then streak, then point difference</div></div>
-    ${you}${awBlock}
+    <div style="font-size:14px;color:#E4EEDC">${isOpenPlay(s)?'Open play':'Social play'} · ranked by win %, then streak, then point difference</div></div>
     ${divs.length>1?`<div class="seg">${divs.map(d=>`<button class="${resDiv===d?'on':''}" data-act="resdiv" data-v="${d}">${DIVN[d]}</button>`).join('')}</div>`:''}
     ${ranked.length?podiumHTML(ranked,free):''}
-    ${rows.length?tableHTML(rows,ranked.length>0):'<div class="card">No games recorded.</div>'}
-    ${album?`<a class="b q" style="margin-top:14px" href="${esc(album.url)}" target="_blank" rel="noopener">📷 Session photos</a>`:''}`;
+    ${medal}
+    <div style="margin-top:12px">${rows.length?tableHTML(rows,ranked.length>0):'<div class="card">No games recorded.</div>'}</div>
+    <div style="display:grid;gap:12px;margin-top:12px">${you}</div>${awBlock}
+    ${album?`<a class="b q" style="margin-top:14px" href="${esc(album.url)}" target="_blank" rel="noopener">📷 Session photos</a>`:''}</div>`;
 }
 
 /* ---------- RANKS ---------- */
@@ -1029,7 +1035,7 @@ function hero(){
     left:['Done for the night','Thanks for playing.'],none:['Loading…','One moment.']}[s.k];
   return `<div class="card" ${s.k==='checkin'?'style="background:var(--next);border-color:var(--lime)"':''}><div class="lb">${t[0]}</div><div style="font-size:16px;margin-top:4px">${t[1]}</div></div>`;}
 function courtsPart(){
-  const lc=liveCourts(),g=grp(me.id),preps=courts.filter(c=>c.standby&&c.division===g&&filled(c)),q=queue(g),numbered=LINE_MODES.includes(mode0);
+  const lc=liveCourts(),g=grp(me.id),preps=courts.filter(c=>c.standby&&!isDraft(c)&&c.division===g&&filled(c)),q=queue(g),numbered=LINE_MODES.includes(mode0);
   const who=id=>id?(id===me.id?`<span class="me">${nmP(id)}</span>`:nmP(id)):'<span style="color:var(--line2)">…</span>';
   return `${lc.map(c=>{const s=slots(c),n=filled(c),r=remaining(c);
     return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px;letter-spacing:.06em">COURT ${courtNo(c)}</b>
