@@ -644,6 +644,30 @@ setInterval(()=>{if(user&&tab==='qr'&&!big&&portal)render();},30000);
 
 (async()=>{try{const {data}=await sb.auth.getSession();user=data.session?.user||null;if(user)await loadAll();}
   catch(err){toast('Could not load: '+(err.message||err),true);}render();})();
+
+/* ---- Google Sheet auto-sync: every registered player gets a row by themselves,
+   and the row is updated when a payment is confirmed. Only changed rows are sent. ---- */
+let sheetSig={},sheetBusy=false;
+async function autoSheet(){
+  if(sheetBusy||!cur||typeof sb==='undefined')return;sheetBusy=true;
+  try{
+    const set=need(await sb.from('admin_settings').select('sheet_url').eq('id',1).maybeSingle())||{};if(!set.sheet_url)return;
+    const sid=cur,[r,py,ss]=await Promise.all([sb.from('session_players').select('player_id,status').eq('session_id',sid),
+      sb.from('session_payments').select('*').eq('session_id',sid),sb.from('sessions').select('session_date,label').eq('id',sid).maybeSingle()]);
+    const rows=need(r).filter(x=>x.status!=='left'),ids=rows.map(x=>x.player_id);if(!ids.length)return;
+    const pl=need(await sb.from('players').select('id,name').in('id',ids)),nm=Object.fromEntries(pl.map(x=>[x.id,x.name]));
+    const pay=Object.fromEntries(need(py).map(x=>[x.player_id,x])),s=need(ss)||{},MN={cash:'Cash',ziina:'Ziina',bank:'Bank transfer',pass:'Free pass'};
+    const out=ids.map(id=>{const rec=pay[id],said=rec&&rec.declared_method?(MN[rec.declared_method]||rec.declared_method):'';
+      return {session_id:sid,session_date:s.session_date,session:s.label||'',player:nm[id]||id,player_id:id,paid:!!(rec&&rec.paid),
+        method:rec&&rec.paid?(rec.method==='pass'?'Free pass':(MN[rec.method]||rec.method||'')+(rec.reward_kind==='half'?' (½ off)':'')):(said?'Says: '+said:''),
+        amount:rec&&rec.paid?(rec.amount||''):'',by:(rec&&rec.paid&&rec.marked_by)||''};});
+    const changed=out.filter(o=>sheetSig[sid+'|'+o.player_id]!==JSON.stringify(o));
+    if(!changed.length)return;
+    await fetch(set.sheet_url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({rows:changed})});
+    changed.forEach(o=>{sheetSig[sid+'|'+o.player_id]=JSON.stringify(o);});
+  }catch(e){console.warn('sheet auto-sync',e);}finally{sheetBusy=false;}
+}
+setInterval(autoSheet,30000);setTimeout(autoSheet,4000);
 </script>
 </body>
 </html>
