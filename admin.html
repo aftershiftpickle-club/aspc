@@ -760,7 +760,9 @@ async function fillCourt(c){
   let k=0;const add=[];const ns=s.map(x=>x||(q[k]?(add.push(q[k]),q[k++]):''));
   if(!add.length)return false;await stillFree(c,add);await setStatus(add,statusFor(c));await writeSlots(c,ns);return true;}
 async function autoFillAll(){if(!autoFill||mode()==='manual')return;
-  for(const c of courts)if(isOn(c)&&!filled(c))await fillCourt(c);}
+  for(const c of courts)if(isOn(c)&&!filled(c))await fillCourt(c);
+  /* then the prep boxes: Get ready first, Draft second */
+  for(const g of groups())for(const c of courts.filter(c=>isPrep(c)&&c.division===g).sort((a,b)=>isDraft(a)-isDraft(b)))if(!filled(c))await fillCourt(c);}
 async function clearCourt(c){await setStatus(slots(c),'queued');await writeSlots(c,['','','','']);}
 async function endMatch(c,scores){
   const s=slots(c),A=[s[0],s[1]],B=[s[2],s[3]];let W=A,L=B,streak=0;
@@ -884,7 +886,7 @@ function sessBar(){
     ${s?`<button class="btn quiet sm" data-act="exportCSV" title="Download every game and the standings as a spreadsheet">⬇ Save results</button>`:''}
     <span class="grow"></span>
     ${tab==='rally'&&s?`<label class="mm">Matchmaking <select class="inp sm" data-act="mode">${Object.entries(MODES).map(([k,[l]])=>`<option value="${k}" ${mode()===k?'selected':''}>${l}</option>`).join('')}</select></label>
-      <label class="chk" title="Free courts fill by themselves — lined-up prep matches first, then the suggested four"><input type="checkbox" data-act="autoFill" ${autoFill?'checked':''}>Auto-assign</label>
+      <label class="chk" title="Free courts and prep boxes fill by themselves from the rotation"><input type="checkbox" data-act="autoFill" ${autoFill?'checked':''}>Auto-assign</label>
       <button class="btn quiet sm" data-act="courtsPanel" aria-pressed="${courtsPanel}">⚙ Courts</button>`:''}
     ${s&&s.status!=='live'&&s.status!=='ended'?`<button class="btn sm" data-act="goLive">▶ Go live</button>`:''}
     ${s&&fl?`<button class="btn sm" data-act="finish" title="End the session, approve awards and publish — step by step">${fl}</button>`:''}
@@ -947,7 +949,7 @@ function groupBlock(g){
     <div class="courts">${cards||`<p class="dim">No ${g==='social'?'':DIVS[g]+' '}courts right now.${isSocial()?' Turn one on in ⚙ Courts.':' Tap ⇄ on a free court in the other section to move it here.'}</p>`}</div>
     ${off.length?`<div class="offrow"><span class="dim">Inactive:</span>${off.map(c=>`<button class="btn quiet sm" data-act="courtOn" data-id="${c.id}">${esc(c.label)} · Turn on</button>`).join('')}</div>`:''}
     <div class="prep-head"><h3>Line up next</h3><span class="chip prep">Not shown on TV</span>
-      ${room?`<button class="btn quiet sm" data-act="addPrep" data-div="${g}">${preps.length?'+ Draft court':'+ Prep court'}</button>`:''}</div>
+      <label class="mm" title="Change how players are suggested, any time during the session">Rotation <select class="inp sm" data-act="mode">${Object.entries(MODES).map(([k,[l]])=>`<option value="${k}" ${mode()===k?'selected':''}>${l}</option>`).join('')}</select></label> ${room?`<button class="btn quiet sm" data-act="addPrep" data-div="${g}">${preps.length?'+ Draft court':'+ Prep court'}</button>`:''}</div>
     ${preps.length?`<div class="courts">${[...preps].sort((a,b)=>isDraft(a)-isDraft(b)).map(p=>prepCard(p,g)).join('')}</div>`
       :`<p class="prep-hint dim">Add a prep court to plan the next ${g==='social'?'':DIVS[g]+' '}match while games are still being played. Players stay in the waiting list until you send them to a real court.</p>`}
     ${waitingBox(g,sugs)}</div>`;
@@ -1006,7 +1008,7 @@ function prepCard(p,g){
       ?`<button class="btn" data-act="sendPrep" data-id="${p.id}" data-to="${free.id}">▶ Send to ${esc(free.label)}</button>`
       :`<button class="btn" disabled>Waiting for a free court</button>`}
       <button class="btn quiet" style="flex:0 0 auto" data-act="clear" data-id="${p.id}" title="Empty this prep court — players stay in the waiting list">Clear</button></div>`;
-  else foot=`<div class="ac-act"><button class="btn" data-act="fillQ" data-id="${p.id}" ${avail(g).length>=4-n?'':'disabled'}>${n?'Fill from queue':'Fill suggested'}</button>
+  else foot=`<div class="ac-act"><button class="btn" data-act="fillQ" data-id="${p.id}">${n?'Fill from queue':'Fill suggested'}</button>
       ${n?`<button class="btn quiet" style="flex:0 0 auto" data-act="clear" data-id="${p.id}">Clear</button>`:''}</div>`;
   return `<article class="acourt prep ${dr?'draft':'ready'}"><header><span class="ttl"><b>${esc(p.label)}</b> <span class="ptag">${dr?'Organisers only':'Players see this'}</span></span><span class="hc"><span class="dim" style="font-weight:700;font-size:.78rem">${n===4?'Ready':'Planning'} · no timer</span>
       <button class="icon-btn" data-act="removePrep" data-id="${p.id}" title="Remove this prep court">✕</button></span></header>
@@ -1784,7 +1786,7 @@ async function act(d,el,e){
     case 'selWait': {const a=sel;sel=null;const c=courtById(a.c),s=slots(c),id=s[a.i];s[a.i]='';
       await setStatus([id],'queued');await writeSlots(c,s);render();toast(P(id).name+' back in line');break;}
     case 'seat': {const c=court();if(await fillCourt(c)){render();toast(c.label+' — timer started');}else toast('Not enough players waiting',true);break;}
-    case 'fillQ': {const c=court();if(!await fillCourt(c))toast('Not enough players waiting',true);render();break;}
+    case 'fillQ': {const c=court();if(!await fillCourt(c))toast(`Not enough players: ${avail(c.division).length} waiting and not lined up, ${4-filled(c)} needed`,true);render();break;}
     case 'clear': {const c=court();sel=null;await clearCourt(c);render();toast(isPrep(c)?c.label+' emptied — players are still waiting':c.label+' cleared — everyone back in their old places');break;}
     case 'tstart': case 'trestart': {const c=court(),iso=new Date().toISOString();
       need(await sb.from('courts').update({started_at:iso,paused_at:null}).eq('id',c.id));Object.assign(c,{started_at:iso,paused_at:null});render();break;}
@@ -1856,7 +1858,7 @@ document.addEventListener('change',async e=>{
     if(a==='poolToggle')await poolToggle(t.dataset.id,t.checked);
     if(a==='statMonth'){statMonth=t.value;await loadStats();render();}
     if(a==='autoFill'){autoFill=t.checked;await autoFillAll();render();}
-    if(a==='mode'){need(await sb.from('sessions').update({match_mode:t.value}).eq('id',cur));curS().match_mode=t.value;render();toast(MODES[t.value][0]+' on');}
+    if(a==='mode'){need(await sb.from('sessions').update({match_mode:t.value}).eq('id',cur));curS().match_mode=t.value;lastPlan={};await autoFillAll();render();toast(MODES[t.value][0]+' on');}
     if(a==='tvCourts'){const v=Number(t.value)||null;
       need(await sb.from('sessions').update({tv_courts:v}).eq('id',cur));curS().tv_courts=v;render();
       toast(v?`The TV now shows ${v} court${v>1?'s':''}`:'The TV now shows all active courts');}
